@@ -150,3 +150,4 @@ templates/READINESS.md | ours | MIT
 templates/RELEASE_PLAYBOOK.md | ours | MIT
 tests/run.py | ours | MIT
 tests/test_install.py | ours | MIT
+.gitattributes | ours | MIT
