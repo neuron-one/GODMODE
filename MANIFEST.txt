@@ -1,0 +1,30 @@
+# every file that may go out: path | origin | licence
+.gitignore | ours | MIT
+LICENSE | ours | MIT
+skills/motion/references/component-recipes.md | ours, authors in references/sources.md | MIT
+skills/motion/references/gestures.md | ours, authors in references/sources.md | MIT
+skills/motion/references/groups.md | ours, authors in references/sources.md | MIT
+skills/motion/references/interruption.md | ours, authors in references/sources.md | MIT
+skills/motion/references/mobile-app.md | ours, authors in references/sources.md | MIT
+skills/motion/references/mobile-app-recipes.md | ours, authors in references/sources.md | MIT
+skills/motion/references/performance.md | ours, authors in references/sources.md | MIT
+skills/motion/references/physics.md | ours, authors in references/sources.md | MIT
+skills/motion/references/removal.md | ours, authors in references/sources.md | MIT
+skills/motion/references/review.md | ours, authors in references/sources.md | MIT
+skills/motion/references/sources.md | ours, authors in references/sources.md | MIT
+skills/motion/references/state-recipes.md | ours, authors in references/sources.md | MIT
+skills/motion/SKILL.md | ours, authors in references/sources.md | MIT
+skills/ui-details/references/accessibility.md | ours, authors in references/sources.md | MIT
+skills/ui-details/references/color-use.md | ours, authors in references/sources.md | MIT
+skills/ui-details/references/components.md | ours, authors in references/sources.md | MIT
+skills/ui-details/references/forms-and-targets.md | ours, authors in references/sources.md | MIT
+skills/ui-details/references/layout.md | ours, authors in references/sources.md | MIT
+skills/ui-details/references/layout-shift.md | ours, authors in references/sources.md | MIT
+skills/ui-details/references/palette.md | ours, authors in references/sources.md | MIT
+skills/ui-details/references/review.md | ours, authors in references/sources.md | MIT
+skills/ui-details/references/sources.md | ours, authors in references/sources.md | MIT
+skills/ui-details/references/surfaces.md | ours, authors in references/sources.md | MIT
+skills/ui-details/references/tables.md | ours, authors in references/sources.md | MIT
+skills/ui-details/references/typography.md | ours, authors in references/sources.md | MIT
+skills/ui-details/references/writing.md | ours, authors in references/sources.md | MIT
+skills/ui-details/SKILL.md | ours, authors in references/sources.md | MIT
