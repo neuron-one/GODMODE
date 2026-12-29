@@ -28,3 +28,125 @@ skills/ui-details/references/tables.md | ours, authors in references/sources.md 
 skills/ui-details/references/typography.md | ours, authors in references/sources.md | MIT
 skills/ui-details/references/writing.md | ours, authors in references/sources.md | MIT
 skills/ui-details/SKILL.md | ours, authors in references/sources.md | MIT
+.claude-plugin/marketplace.json | ours | MIT
+.claude-plugin/plugin.json | ours | MIT
+CONTRIBUTING.md | ours | MIT
+MANIFEST.txt | ours | MIT
+README.md | ours | MIT
+SECURITY.md | ours | MIT
+THIRD_PARTY_NOTICES.md | ours | MIT
+agents/database-architect.md | davila7, changed, see THIRD_PARTY_NOTICES.md | MIT
+docs/OTHER_SKILLS.md | ours | MIT
+hooks/block_dangerous.py | ours | MIT
+hooks/secret_prompt_guard.py | ours | MIT
+hooks/skill-shell-guard.py | davila7, see THIRD_PARTY_NOTICES.md | MIT
+install.py | ours | MIT
+rules/GODMODE.md | ours | MIT
+rules/advisors.md | ours | MIT
+rules/status-file.md | ours | MIT
+rules/verify-documents.md | ours | MIT
+skills/challenge-plan/SKILL.md | ours | MIT
+skills/desktop-apps/SKILL.md | ours | MIT
+skills/desktop-apps/scripts/desk.py | ours | MIT
+skills/dispute/SKILL.md | ours | MIT
+skills/dispute/scripts/dispute.py | ours | MIT
+skills/dispute/scripts/facts.py | ours | MIT
+skills/dispute/scripts/protocol.py | ours | MIT
+skills/dispute/scripts/test_dispute.py | ours | MIT
+skills/dispute/scripts/voices.py | ours | MIT
+skills/intent/SKILL.md | ours | MIT
+skills/intent/references/builder-check.md | ours | MIT
+skills/intent/scripts/plan_drift.py | ours | MIT
+skills/intent/scripts/proof_verdict.py | ours | MIT
+skills/intent/scripts/selftest_proof.py | ours | MIT
+skills/intent/templates/check.md | ours | MIT
+skills/intent/templates/intent.md | ours | MIT
+skills/intent/templates/plan.md | ours | MIT
+skills/interview/SKILL.md | ours | MIT
+skills/premortem/SKILL.md | ours | MIT
+skills/release/SKILL.md | ours | MIT
+skills/release/scripts/switch.sh | ours | MIT
+skills/release/scripts/watch.py | ours | MIT
+skills/security-audit/SKILL.md | ours | MIT
+skills/security-audit/engine/AI-AND-LLM.md | Cloudflare, licence in engine/LICENSE | MIT
+skills/security-audit/engine/ATTACK-CLASSES.md | Cloudflare, licence in engine/LICENSE | MIT
+skills/security-audit/engine/CLIENT-SIDE.md | Cloudflare, licence in engine/LICENSE | MIT
+skills/security-audit/engine/CLOUD-AND-DEPLOYMENT.md | Cloudflare, licence in engine/LICENSE | MIT
+skills/security-audit/engine/DATA-ISOLATION-AND-LIFECYCLE.md | Cloudflare, licence in engine/LICENSE | MIT
+skills/security-audit/engine/DELEGATION.md | Cloudflare, licence in engine/LICENSE | MIT
+skills/security-audit/engine/DESKTOP-MOBILE-AND-LOCAL-IPC.md | Cloudflare, licence in engine/LICENSE | MIT
+skills/security-audit/engine/DIFF-REVIEW.md | Cloudflare, licence in engine/LICENSE | MIT
+skills/security-audit/engine/FRAMEWORK-DEFAULTS.md | Cloudflare, licence in engine/LICENSE | MIT
+skills/security-audit/engine/HUNTING.md | Cloudflare, licence in engine/LICENSE | MIT
+skills/security-audit/engine/LICENSE | Cloudflare, licence in engine/LICENSE | MIT
+skills/security-audit/engine/MEMORY-SAFETY-AND-BINARY.md | Cloudflare, licence in engine/LICENSE | MIT
+skills/security-audit/engine/METHOD.md | Cloudflare, licence in engine/LICENSE | MIT
+skills/security-audit/engine/ORG-CONTEXT-TEMPLATE.md | Cloudflare, licence in engine/LICENSE | MIT
+skills/security-audit/engine/PROTOCOLS-RPC-AND-MESSAGING.md | Cloudflare, licence in engine/LICENSE | MIT
+skills/security-audit/engine/RECONNAISSANCE.md | Cloudflare, licence in engine/LICENSE | MIT
+skills/security-audit/engine/RESOURCE-EXHAUSTION-AND-AVAILABILITY.md | Cloudflare, licence in engine/LICENSE | MIT
+skills/security-audit/engine/SUPPLY-CHAIN-AND-RELEASE.md | Cloudflare, licence in engine/LICENSE | MIT
+skills/security-audit/engine/THREAT-MODEL.md | Cloudflare, licence in engine/LICENSE | MIT
+skills/security-audit/engine/UNIT-REVIEW.md | Cloudflare, licence in engine/LICENSE | MIT
+skills/security-audit/engine/VALIDATION-AND-REPORTING.md | Cloudflare, licence in engine/LICENSE | MIT
+skills/security-audit/engine/WEB-PROTOCOL-AND-AUTH.md | Cloudflare, licence in engine/LICENSE | MIT
+skills/security-audit/engine/advise.cjs | Cloudflare, licence in engine/LICENSE | MIT
+skills/security-audit/engine/attack-classes.cjs | Cloudflare, licence in engine/LICENSE | MIT
+skills/security-audit/engine/delegate/omp-audit-reader.md | Cloudflare, licence in engine/LICENSE | MIT
+skills/security-audit/engine/delegate/omp-source.py | Cloudflare, licence in engine/LICENSE | MIT
+skills/security-audit/engine/delegate/run-agents.cjs | Cloudflare, licence in engine/LICENSE | MIT
+skills/security-audit/engine/deps/parsers.cjs | Cloudflare, licence in engine/LICENSE | MIT
+skills/security-audit/engine/deps/scan-deps.cjs | Cloudflare, licence in engine/LICENSE | MIT
+skills/security-audit/engine/diff-review/build-packet.cjs | Cloudflare, licence in engine/LICENSE | MIT
+skills/security-audit/engine/diff-review/examples/github-actions.yml | Cloudflare, licence in engine/LICENSE | MIT
+skills/security-audit/engine/diff-review/examples/gitlab-ci.yml | Cloudflare, licence in engine/LICENSE | MIT
+skills/security-audit/engine/diff-review/gate.cjs | Cloudflare, licence in engine/LICENSE | MIT
+skills/security-audit/engine/diff-review/instructions.host.md | Cloudflare, licence in engine/LICENSE | MIT
+skills/security-audit/engine/diff-review/instructions.md | Cloudflare, licence in engine/LICENSE | MIT
+skills/security-audit/engine/diff-review/review-schema.json | Cloudflare, licence in engine/LICENSE | MIT
+skills/security-audit/engine/diff-review/verify.md | Cloudflare, licence in engine/LICENSE | MIT
+skills/security-audit/engine/examples/sparse-checkout/README.md | Cloudflare, licence in engine/LICENSE | MIT
+skills/security-audit/engine/examples/sparse-checkout/coverage-ledger.json | Cloudflare, licence in engine/LICENSE | MIT
+skills/security-audit/engine/examples/sparse-checkout/create-fixture.sh | Cloudflare, licence in engine/LICENSE | MIT
+skills/security-audit/engine/framework-defaults.cjs | Cloudflare, licence in engine/LICENSE | MIT
+skills/security-audit/engine/org-context.cjs | Cloudflare, licence in engine/LICENSE | MIT
+skills/security-audit/engine/prompt-parts.md | Cloudflare, licence in engine/LICENSE | MIT
+skills/security-audit/engine/report-schema.json | Cloudflare, licence in engine/LICENSE | MIT
+skills/security-audit/engine/safe-git.cjs | Cloudflare, licence in engine/LICENSE | MIT
+skills/security-audit/engine/safe-open.cjs | Cloudflare, licence in engine/LICENSE | MIT
+skills/security-audit/engine/target-files.cjs | Cloudflare, licence in engine/LICENSE | MIT
+skills/security-audit/engine/unit-review/candidate-rules.md | Cloudflare, licence in engine/LICENSE | MIT
+skills/security-audit/engine/unit-review/chain.md | Cloudflare, licence in engine/LICENSE | MIT
+skills/security-audit/engine/unit-review/cross-unit.cjs | Cloudflare, licence in engine/LICENSE | MIT
+skills/security-audit/engine/unit-review/cross-unit.md | Cloudflare, licence in engine/LICENSE | MIT
+skills/security-audit/engine/unit-review/dep-parser.md | Cloudflare, licence in engine/LICENSE | MIT
+skills/security-audit/engine/unit-review/entry-group.md | Cloudflare, licence in engine/LICENSE | MIT
+skills/security-audit/engine/unit-review/entry-inventory.md | Cloudflare, licence in engine/LICENSE | MIT
+skills/security-audit/engine/unit-review/examples/github-actions.yml | Cloudflare, licence in engine/LICENSE | MIT
+skills/security-audit/engine/unit-review/examples/gitlab-ci.yml | Cloudflare, licence in engine/LICENSE | MIT
+skills/security-audit/engine/unit-review/final-report.cjs | Cloudflare, licence in engine/LICENSE | MIT
+skills/security-audit/engine/unit-review/instructions.md | Cloudflare, licence in engine/LICENSE | MIT
+skills/security-audit/engine/unit-review/lifecycle-flow.md | Cloudflare, licence in engine/LICENSE | MIT
+skills/security-audit/engine/unit-review/lifecycle-inventory.md | Cloudflare, licence in engine/LICENSE | MIT
+skills/security-audit/engine/unit-review/merge-units.cjs | Cloudflare, licence in engine/LICENSE | MIT
+skills/security-audit/engine/unit-review/plan-units.cjs | Cloudflare, licence in engine/LICENSE | MIT
+skills/security-audit/engine/unit-review/variant.md | Cloudflare, licence in engine/LICENSE | MIT
+skills/security-audit/engine/unit-review/verify.md | Cloudflare, licence in engine/LICENSE | MIT
+skills/security-audit/engine/validate-coverage-ledger.cjs | Cloudflare, licence in engine/LICENSE | MIT
+skills/security-audit/engine/validate-findings.cjs | Cloudflare, licence in engine/LICENSE | MIT
+skills/security-audit/scripts/audit.py | ours | MIT
+skills/security-audit/scripts/scan.py | ours | MIT
+skills/skill-check/SKILL.md | ours | MIT
+skills/skill-check/scripts/skill_lint.py | ours | MIT
+skills/task-contract/SKILL.md | ours | MIT
+skills/testing/SKILL.md | ours | MIT
+skills/testing/scripts/mutate.py | ours | MIT
+skills/verify-deep/SKILL.md | ours | MIT
+templates/AGENT_CHARACTER.md | ours | MIT
+templates/AUTONOMY_MATRIX.md | ours | MIT
+templates/IMPLEMENTATION_NOTES.md | ours | MIT
+templates/INVARIANTS.md | ours | MIT
+templates/READINESS.md | ours | MIT
+templates/RELEASE_PLAYBOOK.md | ours | MIT
+tests/run.py | ours | MIT
+tests/test_install.py | ours | MIT

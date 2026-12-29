@@ -1,0 +1,8 @@
+{
+  "name": "neuron-one",
+  "owner": { "name": "NEURON.ONE", "url": "https://github.com/neuron-one" },
+  "description": "GODMODE 2.0",
+  "plugins": [
+    { "name": "godmode", "source": "./", "description": "Skills and the database agent of GODMODE 2.0. Rules and guards come with install.py.", "category": "development" }
+  ]
+}

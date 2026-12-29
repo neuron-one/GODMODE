@@ -1,0 +1,10 @@
+{
+  "name": "godmode",
+  "version": "2.0.0",
+  "description": "A working order for Claude Code: skills for design, motion, security, testing and release, and a dispute of three model families for hard decisions.",
+  "author": { "name": "NEURON.ONE", "url": "https://github.com/neuron-one" },
+  "homepage": "https://github.com/neuron-one/GODMODE",
+  "repository": "https://github.com/neuron-one/GODMODE",
+  "license": "MIT",
+  "keywords": ["skills", "dispute", "design", "motion", "security", "testing", "release"]
+}
