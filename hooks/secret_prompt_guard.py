@@ -6,7 +6,7 @@ processed, so the secret reaches neither the model nor the transcript.
 
 Behaviour:
   secret found -> {"decision": "block", "reason": ...} on stdout, exit 0. The reason names the KIND of secret and
-                  its first 4 characters, never the value.
+                  its first 4 characters (nothing of a password), never the value.
   nothing found, or the prompt starts with the override marker -> exit 0, no output.
   internal error -> exit 0 (a broken guard must not lock the user out of the session).
 
@@ -112,7 +112,7 @@ def main() -> int:
     hits = find(prompt)
     if not hits:
         return 0
-    kinds = "; ".join(f"{kind} (starts with '{head}...')" for kind, head in hits[:5])
+    kinds = "; ".join(kind if "password" in kind else f"{kind} (starts with '{head}...')" for kind, head in hits[:5])
     log(f"blocked, session {str(payload.get('session_id', ''))[:12]}: {'; '.join(k for k, _ in hits)}")
     reason = (
         "PROMPT STOPPED: this looks like a secret - " + kinds + ". "
