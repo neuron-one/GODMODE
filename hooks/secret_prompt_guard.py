@@ -138,8 +138,8 @@ def selftest() -> int:
         "pem": "-----BEGIN RSA " + "PRIVATE KEY-----",
         "dsn": "postgres://admin:S3cr3tPass" + "@db.example.com:5432/app",
         "password_en": "password = Hunter2#Zebra",
-        "env_password": "DB_PASSWORD=Hunter2Zebra9",
-        "json_password": '{"password": "Hunter2#Zebra"}',
+        "env_password": "DB_PASS" + "WORD=Hunter2Zebra9",
+        "json_password": '{"password": "' + "Hunter2#" + 'Zebra"}',
         "token": "token: " + "9f8e7d6c5b4a3928" + "1706f5e4d3c2b1a0",
         "bearer": "Authorization: Bearer abcdefghijklmnopqrstuvwxyz012345",
     }

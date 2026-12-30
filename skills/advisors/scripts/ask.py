@@ -11,10 +11,9 @@ With --dir GPT, DeepSeek and Grok read the project themselves, it has to be a gi
 DeepSeek and Grok can open the skills of GODMODE and those named with --skill; more of yours: their names in ~/.config/godmode/skills.txt, one per line, * = all.
 Never shown to DeepSeek and Grok: files git ignores, .env, keys, anything outside --dir and the skills, and the folders of ~/.config/godmode/closed.txt (one per line; "deepseek: <folder>" closes it for one).
 Models: ADVISOR_GPT_MODEL, ADVISOR_GEMINI_MODEL, ADVISOR_DEEPSEEK_MODEL, ADVISOR_GROK_MODEL."""
-import fnmatch, json, os, pathlib, re, shutil, subprocess, sys, tempfile, time, urllib.error, urllib.request
+import fnmatch, hashlib, json, os, pathlib, re, shutil, subprocess, sys, tempfile, time, urllib.error, urllib.request
 CONF = pathlib.Path.home() / ".config" / "godmode"; SKILLS = pathlib.Path(os.environ.get("CLAUDE_CONFIG_DIR") or pathlib.Path.home() / ".claude") / "skills"
 API = {"deepseek": ("https://api.deepseek.com/chat/completions", "DEEPSEEK_API_KEY", "deepseek-flash"), "grok": ("https://api.x.ai/v1/chat/completions", "XAI_API_KEY", "grok-4.7")}
-OURS = "advisors challenge-plan desktop-apps dispute handoff intent interview motion notes premortem release security-audit skill-check task-contract testing ui-details verify-deep".split()
 WHO = ("gpt", "gemini", "deepseek", "grok"); TIMEOUT, STEPS, BUDGET = 1500, 40, 1_500_000          # seconds; rounds of reading; letters read in one task
 LOCKED = (".env", ".env.*", "*.env", "*.pem", "*.key", "*.p12", "*.pfx", "id_rsa*", "id_ed25519*", ".netrc", ".npmrc", ".git-credentials", "credentials*", "*secret*", "*.kdbx", "*.sqlite*", "*.db", ".pypirc", ".htpasswd", "*.jks", "*.keystore", "*.tfstate*", "*.tfvars", "*service*account*.json", ".ssh", ".aws", ".gnupg", ".git")
 KEYS = re.compile(r"(sk-[A-Za-z0-9_-]{20,}|[sr]k_(?:live|test)_\w{16,}|whsec_\w{20,}|glpat-[\w-]{20,}|GOCSPX-[\w-]{20,}|hf_[A-Za-z0-9]{30,}|npm_[A-Za-z0-9]{36}|sb(?:p|_secret)_[\w-]{30,}|SG\.[\w-]{20,}\.[\w-]{20,}|\d{8,10}:AA[\w-]{32,}|(?i:bearer|basic)\s+[\w.=+/-]{16,}|xai-[A-Za-z0-9]{20,}|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_\w{20,}|AKIA[0-9A-Z]{16}|AIza[\w-]{30,}|xox[abprs]-[\w-]{10,}|eyJ[\w-]{20,}\.[\w-]{20,}\.[\w-]{10,}|-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?(?:-----END [A-Z ]*PRIVATE KEY-----|$)|://[^\s:/@]+:[^\s@/]{4,}@)|((?i:password|passwd|pwd|passphrase|secret|token|api[_-]?key|(?:access|private|secret)[_-]?key)[\"']?\s*[:=]\s*[\"']?)([^\s\"',;)]{8,})")
@@ -37,6 +36,12 @@ def key(name):
     raise No(f"{name} is not set (environment or {f})")
 
 
+def ours(p):
+    """installed by GODMODE and unchanged; a skill of the owner under the same name is not ours to show"""
+    try: return json.loads((SKILLS.parent / "godmode" / "installed.json").read_text(encoding="utf-8"))["files"]["skills/" + p.relative_to(SKILLS.resolve()).as_posix()]["sha"] == hashlib.sha256(p.read_bytes()).hexdigest()
+    except (OSError, ValueError, KeyError, TypeError): return False
+
+
 class Shelf:
     """what a model behind an API may read: one project and the skills, read only"""
     def __init__(self, who, root, named=()):
@@ -46,7 +51,7 @@ class Shelf:
             if m and m[1] in (None, who): self.closed.append(pathlib.Path(m[2].strip()).expanduser().resolve())
         if self.root and (bad := self.shut(self.root)): raise No(f"{self.root} is closed for {who}: {bad}")
         self.files = self.listing() if self.root and who in API else []; f = CONF / "skills.txt"; more = f.read_text(encoding="utf-8-sig").split() if f.exists() else []
-        self.open = lambda n: n in OURS or n in named or n in more or "*" in more
+        self.open = lambda p: (n := p.relative_to(SKILLS.resolve()).parts[0]) in named or n in more or "*" in more or ours(p)
 
     def shut(self, p): return next((str(c) for c in self.closed if p == c or c in p.parents), "")
 
@@ -83,13 +88,13 @@ class Shelf:
     def skills(self):
         out = []
         for d in sorted(SKILLS.glob("*/SKILL.md")):
-            if self.shut(d.resolve()) or not self.open(d.parent.name): continue
+            if SKILLS.resolve() not in d.resolve().parents or self.shut(d.resolve()) or not self.open(d.resolve()): continue
             m = re.search(r"^description:\s*(.+)", d.read_text(encoding="utf-8", errors="replace"), re.M); out.append(f"{d.parent.name}: {m[1][:220] if m else ''}")
         return mask("\n".join(out)) or "no skills here"
 
     def read_skill(self, name, file="SKILL.md", start=1, lines=600):
         base = (SKILLS / str(name)).resolve(); p = (base / str(file)).resolve()
-        if SKILLS.resolve() != base.parent or not (p == base or base in p.parents) or not p.is_file() or self.shut(p) or not self.open(base.name) or any(fnmatch.fnmatch(p.name.lower(), g) for g in LOCKED): return "no such file in the skills"
+        if SKILLS.resolve() != base.parent or not (p == base or base in p.parents) or not p.is_file() or self.shut(p) or not self.open(p) or any(fnmatch.fnmatch(p.name.lower(), g) for g in LOCKED): return "no such file in the skills"
         return self.text(p, start, lines)
 
     def call(self, name, args):
@@ -191,7 +196,7 @@ def selftest():
     global CONF, SKILLS
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as t:
         t = pathlib.Path(t).resolve(); CONF, SKILLS = t / "conf", t / "skills"; r = t / "project"; (r / "src").mkdir(parents=True); (r / "private").mkdir(); CONF.mkdir(); (SKILLS / "one").mkdir(parents=True); w = lambda p, s: p.write_text(s, encoding="utf-8")
-        fake = "sk-" + "a1B2" * 8; w(r / "src/app.py", f"x = 1\nAPI_KEY = '{fake}'\nurl = 'postgres://me:" + "hunter22@db/x'\n"); w(r / ".env", "A=1"); w(r / "private/plan.md", "quiet"); w(t / "outside.txt", "no"); (SKILLS / "two").mkdir(); w(SKILLS / "two/SKILL.md", "own"); w(CONF / "closed.txt", f"{r / 'private'}\ngrok: {SKILLS / 'two'}\ndeepseek: {r}\n"); w(SKILLS / "one/SKILL.md", "---\nname: one\ndescription: first\n---\nDo it"); (SKILLS / "motion").mkdir(); w(SKILLS / "motion/SKILL.md", "---\ndescription: moves\n---\nOurs"); w(r / ".gitignore", "notes.md\n"); w(r / "notes.md", "ignored text"); w(r / "empty.py", ""); subprocess.run(["git", "init", "-q", str(r)], check=True); w(CONF / "keys.env", f"XAI_API_KEY_FILE={t / 'k.env'}\n"); w(t / "k.env", "OTHER=1\nXAI_API_KEY='abc'\n")
+        fake = "sk-" + "a1B2" * 8; w(r / "src/app.py", f"x = 1\nAPI_KEY = '{fake}'\nurl = 'postgres://me:" + "hunter22@db/x'\n"); w(r / ".env", "A=1"); w(r / "private/plan.md", "quiet"); w(t / "outside.txt", "no"); (SKILLS / "two").mkdir(); w(SKILLS / "two/SKILL.md", "own"); w(CONF / "closed.txt", f"{r / 'private'}\ngrok: {SKILLS / 'two'}\ndeepseek: {r}\n"); w(SKILLS / "one/SKILL.md", "---\nname: one\ndescription: first\n---\nDo it"); (SKILLS / "motion").mkdir(); w(SKILLS / "motion/SKILL.md", "---\ndescription: moves\n---\nOurs"); (SKILLS / "testing").mkdir(); w(SKILLS / "testing/SKILL.md", "of the owner"); (t / "godmode").mkdir(); w(t / "godmode/installed.json", json.dumps({"files": {"skills/motion/SKILL.md": {"sha": hashlib.sha256((SKILLS / "motion/SKILL.md").read_bytes()).hexdigest()}, "skills/testing/SKILL.md": {"sha": "0"}}})); w(r / ".gitignore", "notes.md\n"); w(r / "notes.md", "ignored text"); w(r / "empty.py", ""); subprocess.run(["git", "init", "-q", str(r)], check=True); w(CONF / "keys.env", f"XAI_API_KEY_FILE={t / 'k.env'}\n"); w(t / "k.env", "OTHER=1\nXAI_API_KEY='abc'\n")
         s = Shelf("grok", r, ["one", "two"]); old = os.environ.pop("XAI_API_KEY", None); seen = s.call("read_file", {"path": "src/app.py"})
         try: Shelf("deepseek", r); shut = False
         except No: shut = True
@@ -203,7 +208,7 @@ def selftest():
         except No: ign = True
         try: Shelf("grok", t / "conf"); nogit = False
         except No: nogit = True
-        T = {"an ignored file is not attached": ign, "nor seen": "ignored text" not in s.call("search", {"words": "ignored"}) and "notes.md" not in s.call("list_files", {}), "no git, no folder": nogit, "an empty file is not the end": "empty" in s.call("read_file", {"path": "empty.py"}), "our skills are open": "Ours" in s.call("read_skill", {"name": "motion"}), "private ones only by name": "one" not in Shelf("grok", None).call("skills", {}) and "no such" in Shelf("grok", None).call("read_skill", {"name": "one"}),
+        T = {"an ignored file is not attached": ign, "nor seen": "ignored text" not in s.call("search", {"words": "ignored"}) and "notes.md" not in s.call("list_files", {}), "no git, no folder": nogit, "an empty file is not the end": "empty" in s.call("read_file", {"path": "empty.py"}), "a skill of the owner under our name is closed": "testing" not in s.call("skills", {}) and "no such" in s.call("read_skill", {"name": "testing"}), "our skills are open": "Ours" in s.call("read_skill", {"name": "motion"}), "private ones only by name": "one" not in Shelf("grok", None).call("skills", {}) and "no such" in Shelf("grok", None).call("read_skill", {"name": "one"}),
              "other forms of keys": all("REMOVED" in mask(x) for x in ("Authorization: Bearer " + "9f8a7b6c" * 3, "aws_secret_access_key = " + "wJalrXUt" * 4, "sk_" + "live_" + "a1B2" * 6, "password: hunter2222")), "plain words stay": mask("the token is in the file, password: see above") == "the token is in the file, password: see above", "a closed file is not attached": plan, "a closed skill is not there": "two" not in s.call("skills", {}) and "no such" in s.call("read_skill", {"name": "two"}), "a file is read with line numbers": "1: x = 1" in seen, "a key in the code is masked": fake not in seen and "KEY REMOVED" in seen, "a password in an address too": "hunter22" not in seen, ".env is not there": "closed" in s.call("read_file", {"path": ".env"}) and ".env" not in s.call("list_files", {}),
              "nothing outside the project": "closed" in s.call("read_file", {"path": "../outside.txt"}) and "closed" in s.call("read_file", {"path": str(t / "outside.txt")}), "a closed folder is closed": "quiet" not in s.call("search", {"words": "quiet"}), "closed for one advisor only": shut, "a skill can be read": "Do it" in s.call("read_skill", {"name": "one"}), "but not a way out of it": "no such" in s.call("read_skill", {"name": "one", "file": "../../outside.txt"}) and "no such" in s.call("read_skill", {"name": "..", "file": "outside.txt"}),
              "no other tool": s.call("tools", {}) == "no such tool", "a wrong call does not break it": "wrong call" in s.call("read_file", {"broken": 1}), "a file with keys is not attached": env, "key through a file": key("XAI_API_KEY") == "abc"}

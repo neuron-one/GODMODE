@@ -206,7 +206,7 @@ def main():
         if not can["tests_went_red"]:
             not_proven.append(f"canary at {can['at']} made no test fail (exit {can['exit']})")
         code, cases, tail = run_tests(repo, cmd, results, a.timeout)  # leave the results file of the real code, not the canary
-        if code != 0 or [c for c in cases or [] if c[2] != "skipped"] != ran:
+        if code != 0 or sorted(c for c in cases or [] if c[2] != "skipped") != sorted(ran):      # the order may differ
             not_proven.append(f"the tests did not come back green after the canary (exit {code})")
 
     verdict = "NOT PROVEN" if not_proven else "PARTLY PROVEN" if partly else "PROVEN"
