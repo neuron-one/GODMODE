@@ -1,13 +1,16 @@
 """protocol.py: what went wrong in a dispute, told at once. Runs by itself at the end of dispute.py, also after a crash.
   python protocol.py <folder>      writes protocol.md, prints it; exit 3 = the result may not be used before the fault is looked at
-Three outcomes: CLEAN | MENDED (faults happened, the result does not hang on them) | BROKEN. Every run leaves one line in ~/.claude/state/dispute_log.jsonl."""
+Three outcomes: CLEAN | MENDED (faults happened, the result does not hang on them) | BROKEN. Every run leaves one line in ~/.claude/state/dispute_log.jsonl: time, folder, outcome, faults; delete it when you like."""
 import json, pathlib, re, sys, time
 REG = pathlib.Path.home() / ".claude/state/dispute_log.jsonl"
 
 def faults(d):
     d = pathlib.Path(d); bad, warn, info = [], [], []; J = []
     if (d / "journal.jsonl").exists(): J = [json.loads(x) for x in (d / "journal.jsonl").read_text(encoding="utf-8").splitlines() if x.strip()]
-    S = {p.stem: json.loads(p.read_text(encoding="utf-8")) for p in (d / "steps").glob("*.json")} if (d / "steps").exists() else {}
+    S = {}
+    for p in (d / "steps").glob("*.json"):
+        try: S[p.stem] = json.loads(p.read_text(encoding="utf-8"))
+        except ValueError: bad.append(f"the step {p.stem} is damaged: delete the file and run again")
     ev = lambda *k: [e for e in J if e["event"] in k]; at = lambda e: e["time"][11:16]
     # the course of the run
     if not J: warn.append("no journal: waits, repeats and cut tasks cannot be seen")
@@ -66,7 +69,7 @@ def protocol(d, reg=None):
     t = f"# Protocol of the dispute\n\n**{head}.**\n" + "".join(f"\n## {n}\n" + "\n".join(f"- {x}" for x in L) + "\n" for n, L in (("Breaks the result", bad), ("Faults on the way", warn), ("How it went", info)) if L)
     (d / "protocol.md").write_text(t, encoding="utf-8")
     a = d / "answer.md"
-    if a.exists(): s = re.sub(r"\n\n## Protocol\n.*\Z", "\n", a.read_text(encoding="utf-8"), flags=re.S); a.write_text(s.rstrip("\n") + f"\n\n## Protocol\n{head}. Faults: {len(bad) + len(warn)}, see protocol.md\n", encoding="utf-8")
+    if a.exists(): s = re.sub(r"\A> BROKEN[^\n]*\n\n", "", re.sub(r"\n\n## Protocol\n.*\Z", "\n", a.read_text(encoding="utf-8"), flags=re.S)); a.write_text(("> BROKEN: do not use this answer, see protocol.md\n\n" if bad else "") + s.rstrip("\n") + f"\n\n## Protocol\n{head}. Faults: {len(bad) + len(warn)}, see protocol.md\n", encoding="utf-8")
     reg.parent.mkdir(parents=True, exist_ok=True)
     with reg.open("a", encoding="utf-8") as f: f.write(json.dumps({"time": time.strftime("%Y-%m-%d %H:%M"), "folder": str(d.resolve()), "outcome": word, "bad": bad, "warn": warn}, ensure_ascii=False) + "\n")
     return word, t

@@ -55,7 +55,7 @@ skills/dispute/scripts/protocol.py | ours | MIT
 skills/dispute/scripts/test_dispute.py | ours | MIT
 skills/dispute/scripts/voices.py | ours | MIT
 skills/intent/SKILL.md | ours | MIT
-skills/intent/references/builder-check.md | ours | MIT
+skills/intent/references/builder-check.md | adapted from obra/superpowers | MIT
 skills/intent/scripts/plan_drift.py | ours | MIT
 skills/intent/scripts/proof_verdict.py | ours | MIT
 skills/intent/scripts/selftest_proof.py | ours | MIT
@@ -191,3 +191,11 @@ assets/skill/task-contract.svg | ours | MIT
 assets/skill/testing.svg | ours | MIT
 assets/skill/ui-details.svg | ours | MIT
 assets/skill/verify-deep.svg | ours | MIT
+assets/advisors-dark.svg | ours | MIT
+assets/advisors-light.svg | ours | MIT
+assets/skill/advisors.svg | ours | MIT
+assets/votes-dark.svg | ours | MIT
+assets/votes-light.svg | ours | MIT
+examples/unread-merge.md | ours | MIT
+skills/advisors/SKILL.md | ours | MIT
+skills/advisors/scripts/ask.py | ours | MIT

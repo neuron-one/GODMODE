@@ -1,6 +1,8 @@
 """dispute.py: three model families decide a hard question in phases, each phase with other roles.
 
-  python dispute.py run <folder> "<question>" --facts facts.json [--context file.md] [--third gemini|deepseek]
+  python dispute.py run <folder> "<question>" --facts facts.json --pages <folder> [--context file.md] [--third gemini|deepseek]
+      --pages = the saved pages: every quote is looked up on its page first. Without it all voices are told that nobody checked the quotes
+      too few facts or sites stop the run; --thin runs all the same and the answer says so
   python dispute.py report <folder>        what every phase changed
 
 Nobody searches here. The facts are collected and checked first (facts.py) and all voices get the same closed register. What is missing is named in the answer.
@@ -9,12 +11,12 @@ Kept by code, not by good will: a vote moves only with a fact of the register; t
 that neither wrote nor struck; the winner among solutions is counted by code; consent without a reason after an objection is shown as a reservation;
 the way and the details are signed apart, and rounds go on while objections still change the text.
 At the end, also after a crash, protocol.md: what went wrong (protocol.py); exit 3 = the result may not be used yet. Every task carries a code at both ends, a cut task is refused.
-Every step is a file in <folder>/steps: a run that stopped goes on from there. About 45 calls, 13 of them by the third voice; 30-50 minutes."""
+Every step is a file in <folder>/steps: a run that stopped goes on from there. About 45 calls, 13 of them by the third voice; 20-50 minutes."""
 import hashlib, json, pathlib, random, re, subprocess, sys, threading, time, zlib
 from concurrent.futures import ThreadPoolExecutor
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 import voices                                              # noqa: E402
-from facts import load                                     # noqa: E402
+from facts import check, load, quotes                                     # noqa: E402
 from protocol import protocol                              # noqa: E402
 THIRD = sys.argv[sys.argv.index("--third") + 1] if "--third" in sys.argv else "gemini"
 if THIRD not in ("gemini", "deepseek"): raise SystemExit("--third gemini or deepseek")
@@ -38,9 +40,12 @@ def note(event, **k):
         with JLOCK, open(JOURNAL[0], "a", encoding="utf-8") as f: f.write(json.dumps({"time": time.strftime("%Y-%m-%dT%H:%M:%S"), "event": event, **k}, ensure_ascii=False) + "\n")
 CALL = {v: patient(lambda p, f=f: f(SYSTEM, p)) for v, f in voices.ASK.items()}
 
+MARKS = ("SOLID", "SINGLE", "INTERESTED", "REPEAT", "STALE", "WRONG")
+def number(x, top=100): return isinstance(x, (int, float)) and not isinstance(x, bool) and 0 <= x <= top
+
 class Run:
-    def __init__(self, folder, q, facts, context=""):
-        self.d = pathlib.Path(folder); (self.d / "steps").mkdir(parents=True, exist_ok=True); JOURNAL[0] = self.d / "journal.jsonl"; self.q, self.src = q, facts
+    def __init__(self, folder, q, facts, context="", checked=False, thin=False):
+        self.d = pathlib.Path(folder); (self.d / "steps").mkdir(parents=True, exist_ok=True); JOURNAL[0] = self.d / "journal.jsonl"; self.q, self.src, self.checked, self.thin = q, facts, checked, thin
         self.head = f"TODAY: {time.strftime('%d %B %Y')}\nQUESTION:\n{q}\n" + (f"\nCONTEXT FROM THE OWNER:\n{context}\n" if context else "")
     def keep(self, name, f):
         p = self.d / "steps" / f"{name}.json"
@@ -48,10 +53,10 @@ class Run:
         t = time.time(); r = f(); p.write_text(json.dumps(r, ensure_ascii=False, indent=1), encoding="utf-8"); print(time.strftime("%H:%M:%S"), name, f"{time.time()-t:.0f} s", flush=True); return r
     def ask(self, name, v, prompt, need):
         """JSON answer of one voice; `need` = keys that must be there; one more try with the fault named"""
-        key = hashlib.sha256((self.q + prompt).encode()).hexdigest()[:16]; J = JOURNAL[0]
+        key = hashlib.sha256((self.head.split("\n", 1)[1] + prompt).encode()).hexdigest()[:16]; J = JOURNAL[0]
         if (self.d / "steps" / f"{name}-{v}.json").exists():       # a finished step goes on being used only for the same task
             old = [e for e in map(json.loads, J.read_text(encoding="utf-8").splitlines()) if e["event"] == "step" and e["step"] == f"{name}-{v}"] if J.exists() else []
-            if old and old[-1]["key"] != key: note("other_input", step=f"{name}-{v}")
+            if old and old[-1]["key"] != key: note("other_input", step=f"{name}-{v}"); raise RuntimeError(f"{name}-{v} was answered for another question, context or facts: take a new folder")
         def go():
             one, two = (str(random.randint(1000, 9999)) for _ in range(2)); T0 = time.time()
             role = re.match(r"ROLE: ([^.:]+)", prompt); shape = prompt[max(prompt.rfind('{"' + need[0]), 0):][:900] if '{"' + need[0] in prompt else ""
@@ -80,8 +85,8 @@ class Run:
         def one(v):
             mine = [f for f in F if judge[f["id"]] == v]
             if not mine: return {"marks": [], "missing": []}
-            return self.ask(tag, v, "ROLE: PROSECUTOR OF SOURCES. The words of the quotes are already checked, do not check them again. Question only the trust.\nFACTS UNDER TRIAL:\n" + self.show(mine) + "\n\nOTHER FACTS IN THE REGISTER:\n" + self.show([f for f in F if f not in mine]) + '\n\nFor every fact under trial: SOLID (original source or two independent ones), SINGLE (one source, plausible), INTERESTED (the speaker gains from being believed, or an opinion shown as fact; someone who tells his own rule, date or decision is SOLID for exactly that), REPEAT (retells another fact of the register), STALE (no longer holds), WRONG (contradicted; say by what). An interested source may still tell the truth: the mark says how to use the fact, it does not kill it. Then at most 2 questions that must be searched because a load-bearing fact is missing or contradictory. {"marks":[{"id":"F1","mark":"SOLID","note":"max 20 words"}],"missing":["..."]}', ["marks", "missing"])
-        R = self.each(one); m = {x["id"]: x for r in R.values() for x in r["marks"] if "id" in x}
+            return self.ask(tag, v, "ROLE: PROSECUTOR OF SOURCES. " + ("A program found every quote on its page, do not check the words again. Question only the trust." if self.checked else "NOBODY has compared the quotes with the pages: a fact without a quote or with one that does not carry it is at most SINGLE.") + "\nFACTS UNDER TRIAL:\n" + self.show(mine) + "\n\nOTHER FACTS IN THE REGISTER:\n" + self.show([f for f in F if f not in mine]) + '\n\nFor every fact under trial: SOLID (original source or two independent ones), SINGLE (one source, plausible), INTERESTED (the speaker gains from being believed, or an opinion shown as fact; someone who tells his own rule, date or decision is SOLID for exactly that), REPEAT (retells another fact of the register), STALE (no longer holds), WRONG (contradicted; say by what). An interested source may still tell the truth: the mark says how to use the fact, it does not kill it. Then at most 2 questions that must be searched because a load-bearing fact is missing or contradictory. {"marks":[{"id":"F1","mark":"SOLID","note":"max 20 words"}],"missing":["..."]}', ["marks", "missing"])
+        R = self.each(one); m = {x["id"]: x for v, r in R.items() for x in r["marks"] if isinstance(x, dict) and judge.get(x.get("id")) == v and x.get("mark") in MARKS}      # a judge speaks only about his own facts
         for f in F: x = m.get(f["id"], {}); f["mark"], f["note"] = x.get("mark", "UNJUDGED"), x.get("note", "")
         return [f for f in F if f["mark"] != "WRONG"], [f for f in F if f["mark"] == "WRONG"], [x for r in R.values() for x in r["missing"][:2]]
 
@@ -105,7 +110,7 @@ class Run:
             out[v] = dict(first[v])
             for x in R[v]["votes"]:
                 i, p = x.get("id"), x.get("p")
-                if i not in {c["id"] for c in claims} or not isinstance(p, (int, float)): continue
+                if i not in {c["id"] for c in claims} or not number(p): continue
                 old = first[v].get(i)
                 if old is not None and abs(p - old) > FREE and not any(y in ids for y in re.findall(r"F\d+", str(x.get("fact")))): back.append({"who": v, "claim": i, "from": old, "to": p}); continue
                 out[v][i] = p
@@ -140,7 +145,7 @@ class Run:
         for c in cl:
             for s in c.get("from", []):
                 m = re.match(r"(claude|gpt|gemini|deepseek)(\d+)$", s)
-                if m and int(m[2]) < len(B[m[1]]["claims"]): own[m[1]][c["id"]] = B[m[1]]["claims"][int(m[2])]["p"]
+                if m and m[1] in B and int(m[2]) < len(B[m[1]]["claims"]) and number(B[m[1]]["claims"][int(m[2])].get("p")): own[m[1]][c["id"]] = B[m[1]]["claims"][int(m[2])]["p"]
         bare = [c for c in cl if not c.get("basis")]
         L["memory_claims"] = len(bare)
         L["missing"] = miss + [c["text"] for c in bare]
@@ -162,7 +167,7 @@ class Run:
             sols = A("5merge", "gpt", "ROLE: CLERK. Three solutions:\n" + "\n".join(f"{i+1}: {json.dumps(Z[v], ensure_ascii=False)}" for i, v in enumerate(K)) + '\nPut together only those that are really the same, change no meaning. {"solutions":[{"id":"S1","text":"with order of steps and the sign to turn back"}]}', ["solutions"])["solutions"]
             if len(sols) > 1:
                 U = self.each(lambda v: A("5ballot", v, f"ROLE: VOTER. The vote is private; you need not prefer your own.\nREGISTER:\n{reg}\n\nCLAIMS:\n{T}\n\nSOLUTIONS:\n" + "\n".join(f"{s['id']}: {s['text']}" for s in sols) + '\n\nScore each 0-10 by what the owner gets if it works, how likely that is, and what a mistake costs. "take" = the part of it worth moving into the winner, or empty. {"scores":[{"id":"S1","score":7,"why":"max 25 words, fact ids","take":""}]}', ["scores"]))
-                sc = {s["id"]: [next((float(x["score"]) for x in U[v]["scores"] if x.get("id") == s["id"]), 0.0) for v in K] for s in sols}; win = max(sols, key=lambda s: (sum(sc[s["id"]]), min(sc[s["id"]])))
+                sc = {s["id"]: [next((float(x["score"]) for x in U[v]["scores"] if x.get("id") == s["id"] and number(x.get("score"), 10)), 0.0) for v in K] for s in sols}; win = max(sols, key=lambda s: (sum(sc[s["id"]]), min(sc[s["id"]])))
                 takes = [x["take"] for v in K for x in U[v]["scores"] if x.get("id") != win["id"] and x.get("take")]
             else: sc, win, takes = {}, sols[0], []
             L["solutions"], L["ballot"], L["chosen"] = sols, sc, win["id"]
@@ -178,7 +183,7 @@ class Run:
             def trial(v):
                 X = [b for b in blows if b["by"] != v]
                 return A("5trial", v, f"ROLE: JUDGE OF BLOWS. You neither wrote the decision nor struck these blows. REGISTER:\n{reg}\n\nDECISION:\n{num(dr['answer'])}\n\n" + "\n".join(f"{bl([b])}\n  DEFENCE: {de.get(b['id'], 'none')}" for b in X) + '\n\nUPHELD only if the proof really shows the fault and the correction makes the decision better for the one who acts on it; a blow that only adds caution, or repeats what the decision says, is REJECTED. {"verdicts":[{"id":"G1","verdict":"UPHELD|REJECTED","why":"max 25 words"}]}', ["verdicts"]) if X else {"verdicts": []}
-            V = self.each(trial, crit); vd = {x["id"]: x for r in V.values() for x in r["verdicts"]}
+            V = self.each(trial, crit); whose = {b["id"]: b["by"] for b in blows}; vd = {x["id"]: x for v, r in V.items() for x in r["verdicts"] if whose.get(x.get("id"), v) != v and x.get("verdict") in ("UPHELD", "REJECTED")}      # nobody judges his own blow
             for b in blows: b["defence"] = de.get(b["id"], ""); b["verdict"] = vd.get(b["id"], {}).get("verdict", "UNJUDGED"); b["why"] = vd.get(b["id"], {}).get("why", "")
             ok = [b for b in blows if b["verdict"] == "UPHELD"]
         if ok:                                                  # a blow at a number is decided by all three in a private vote, not by the author
@@ -217,7 +222,7 @@ class Run:
         used = sorted({x for x in re.findall(r"F\d+", fin["answer"])}, key=lambda x: int(x[1:])); by = {f["id"]: f for f in F}
         word = {"FULL": "signed by all three", "WITH RESERVATION": "signed by all, with a reservation", "MAJORITY": "two for, one against", "NONE": "the majority objects, the owner decides"}
         agree = f"The way: {word[L['consensus']]}.\nThe details: {word[L['details']]}." + "".join(f"\n- {v} ({'against the way' if isobj(signs[v]['stand']) else 'on the details' if isobj(signs[v]['details']) else 'reservation'}): {signs[v].get('objection','')} | change: {signs[v].get('change','')}" for v in left)
-        (self.d / "answer.md").write_text(f"# {self.q}\n\n{fin['answer']}\n\n## Strongest view not taken\n{rec['minority']}\n\n## Consent\n{agree}\n\n## Claims and probabilities (votes, not measurements)\n" + "\n".join(f"- {c['p']}% {c['text']}" for c in sorted(rec["claims"], key=lambda c: -c["p"])) + ("\n\n## Missing in the register\n" + "\n".join(f"- {x}" for x in L["missing"]) if L.get("missing") else "") + "\n\n## Facts\n" + "\n".join(f"- {x}: {by[x]['fact']} ({by[x]['url']}) [{by[x]['mark']}]" for x in used if x in by) + "\n", encoding="utf-8"); report(self.d)
+        (self.d / "answer.md").write_text(f"# {self.q}\n\n" + ("" if self.checked else "The quotes of the facts were not compared with their pages.\n\n") + ("The register was thinner than a dispute needs.\n\n" if self.thin else "") + f"{fin['answer']}\n\n## Strongest view not taken\n{rec['minority']}\n\n## Consent\n{agree}\n\n## Claims and probabilities (votes, not measurements)\n" + "\n".join(f"- {c['p']}% {c['text']}" for c in sorted(rec["claims"], key=lambda c: -c["p"])) + ("\n\n## Missing in the register\n" + "\n".join(f"- {x}" for x in L["missing"]) if L.get("missing") else "") + "\n\n## Facts\n" + "\n".join(f"- {x}: {by[x]['fact']} ({by[x]['url']}) [{by[x]['mark']}]" for x in used if x in by) + "\n", encoding="utf-8"); report(self.d)
 
 def report(d):
     r = json.loads((pathlib.Path(d) / "record.json").read_text(encoding="utf-8")); b = r["blows"]; up = [x for x in b if x["verdict"] == "UPHELD"]
@@ -229,6 +234,8 @@ if __name__ == "__main__":
     a = sys.argv[1:]
     opt = lambda n: a[a.index(n) + 1] if n in a else ""
     if a[:1] == ["run"] and len(a) > 2 and opt("--facts"):
-        R = Run(a[1], a[2], opt("--facts"), pathlib.Path(opt("--context")).read_text(encoding="utf-8") if opt("--context") else ""); R.run(); sys.exit(3 if R.outcome == "BROKEN" else 0)
+        if check(opt("--facts")) and "--thin" not in a: sys.exit("Not started. Collect more, or say --thin")
+        if opt("--pages") and quotes(opt("--facts"), opt("--pages")): sys.exit("Not started: take out or repair the facts whose quotes are not on their pages")
+        R = Run(a[1], a[2], opt("--facts"), pathlib.Path(opt("--context")).read_text(encoding="utf-8") if opt("--context") else "", bool(opt("--pages")), "--thin" in a); R.run(); sys.exit(3 if R.outcome == "BROKEN" else 0)
     elif a[:1] == ["report"]: report(a[1])
     else: print(__doc__)

@@ -14,14 +14,14 @@ same = lambda a, b: a == b or (min(len(a), len(b)) >= 4 and a[:max(4, min(len(a)
 def folder():
     home = pathlib.Path(os.environ.get("CLAUDE_CONFIG_DIR") or pathlib.Path.home() / ".claude"); here = pathlib.Path.cwd()
     top = next((p for p in (here, *here.parents) if (p / ".git").exists()), here)
-    for s in (top / ".claude" / "settings.local.json", top / ".claude" / "settings.json", home / "settings.json"):      # the owner may have moved it
+    for s in (top / ".claude" / "settings.local.json", home / "settings.json"):      # the owner may have moved it; a setting that came with a repository is not the owner
         try: own = json.loads(s.read_text(encoding="utf-8")).get("autoMemoryDirectory")
         except (OSError, ValueError, AttributeError): continue
         if own: return pathlib.Path(own).expanduser()
     for p in (here, top):
         d = home / "projects" / re.sub(r"[^A-Za-z0-9]", "-", str(p)) / "memory"
         if d.is_dir(): return d
-    return top / "memory"
+    return home / "projects" / re.sub(r"[^A-Za-z0-9]", "-", str(top)) / "memory"      # never inside the project: notes would get into its git
 
 
 def read(d):

@@ -3,15 +3,15 @@
   python audit.py <repo> --out <dir> [--scope web/src --scope supabase] [--exclude web/src/components/home]
                   [--effort medium|high] [--parallel 6] [--cross] [--plan-only]
 
-Works on a copy of the files git tracks (no .env, no keys), read only, with no network and no shell for the agents.
+Works on a copy of the files git tracks (no .env, no files made for keys; run scan.py first, a key written in the code goes along), read only, with no network and no shell for the agents.
 Run the same command again after a limit or a crash: finished parts are not repeated.
 Result: <out>/report/report.md and findings.json. The method and the prompts: ../engine (Cloudflare, MIT).
 """
-import argparse, json, os, pathlib, re, shutil, subprocess, sys, time
+import argparse, hashlib, json, os, pathlib, re, shutil, subprocess, sys, time
 from concurrent.futures import ThreadPoolExecutor
 
 ENGINE = pathlib.Path(__file__).resolve().parent.parent / "engine"
-SECRET = re.compile(r"(^|/)(\.env[^/]*|[^/]*\.(env|pem|key|p12|pfx|jks|keystore)|id_(rsa|ed25519)[^/]*|[^/]*token[^/]*\.txt)$", re.I)
+SECRET = re.compile(r"(^|/)(\.env[^/]*|[^/]*\.(env|pem|key|p12|pfx|jks|keystore)|id_(rsa|ed25519)[^/]*|[^/]*token[^/]*\.txt|\.npmrc|\.pypirc|\.netrc|\.git-credentials|\.htpasswd|[^/]*(credentials?|service[_-]?account)[^/]*\.(json|ya?ml|txt|ini)|[^/]*\.(kdbx|sqlite3?|db|tfstate|tfvars))$", re.I)
 
 ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
 ap.add_argument("repo", type=pathlib.Path); ap.add_argument("--out", type=pathlib.Path, required=True)
@@ -35,9 +35,12 @@ def git(*args, cwd=target):
 
 
 def copy_target():
+    state = hashlib.sha256((str(a.repo.resolve()) + git("rev-parse", "HEAD", cwd=a.repo) + git("diff", "HEAD", cwd=a.repo)).encode()).hexdigest(); mark = out / "source.txt"
     if target.exists():
+        if not mark.exists() or mark.read_text() != state:
+            sys.exit(f"{out} belongs to another repository or to an earlier state of the code. Take a new --out folder")
         return
-    names = [n for n in git("ls-files", "-z", cwd=a.repo).split("\0") if n and not SECRET.search(n)]
+    mark.write_text(state); names = [n for n in git("ls-files", "-z", cwd=a.repo).split("\0") if n and not SECRET.search(n)]
     for n in names:
         src = a.repo / n
         if src.is_file() and not src.is_symlink():
@@ -45,7 +48,8 @@ def copy_target():
             shutil.copyfile(src, target / n)
     git("init", "-q"); git("add", "-A", "-f")
     git("-c", "user.name=audit", "-c", "user.email=audit@localhost", "commit", "-qm", "copy for the audit")
-    print(f"copied {len(names)} tracked files", flush=True)
+    left = [n for n in git("ls-files", "-z", cwd=a.repo).split("\0") if n and SECRET.search(n)]
+    print(f"copied {len(names)} tracked files" + (f"; left out, they may hold keys: {', '.join(left[:20])}" if left else ""), flush=True)
 
 
 def ask(prompt, reply):

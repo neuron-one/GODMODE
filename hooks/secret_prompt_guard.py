@@ -2,11 +2,12 @@
 
 Why: whatever is typed into the prompt is sent to the model and stays in the session .jsonl in plain text.
 The PreToolUse hook looks at commands only, never at prompts. This hook blocks the prompt before it is
-processed, so the secret reaches neither the model nor the transcript.
+processed, so the secret does not reach the model. Claude Code may still keep the typed text in its own history on
+this computer: a real secret that was typed has to be changed. Not every secret can be recognised.
 
 Behaviour:
-  secret found -> {"decision": "block", "reason": ...} on stdout, exit 0. The reason names the KIND of secret and
-                  its first 4 characters (nothing of a password), never the value.
+  secret found -> {"decision": "block", "reason": ...} on stdout, exit 0. The reason names the KIND of secret,
+                  never any part of the value, and the typed text is not shown again.
   nothing found, or the prompt starts with the override marker -> exit 0, no output.
   internal error -> exit 0 (a broken guard must not lock the user out of the session).
 
@@ -57,10 +58,11 @@ FORMATS: list[tuple[str, str]] = [
 SECRET_WORD = (r"(?:api[_\-\s]?key|secret(?:[_\-\s]?key)?|access[_\-\s]?token|auth[_\-\s]?token|token|client[_\-\s]?secret"
                r"|private[_\-\s]?key)")
 PASS_WORD = r"(?:password|passwd|pwd|passphrase)"
+START = r"(?:\b|(?<=_))"          # DB_PASSWORD=... too
 ASSIGN = r"\s*(?:=|:|is)\s*[\"'`]?"
 NAMED: list[tuple[str, str, int]] = [
-    ("token or key in the text", rf"(?i)\b{SECRET_WORD}\b[A-Za-z_]*{ASSIGN}([^\s\"'`,;]+)", 20),
-    ("password in the text", rf"(?i)\b{PASS_WORD}\b{ASSIGN}([^\s\"'`,;]+)", 8),
+    ("token or key in the text", rf"(?i){START}{SECRET_WORD}\b[A-Za-z_]*[\"']?{ASSIGN}([^\s\"'`,;]+)", 20),
+    ("password in the text", rf"(?i){START}{PASS_WORD}\b[\"']?{ASSIGN}([^\s\"'`,;]+)", 8),
 ]
 PLACEHOLDER = re.compile(r"(?i)^(?:<.*>|\$\{?\w+\}?|%\w+%|x{4,}|\*{3,}|\.{3,}|your[_\-]?\w*|example\w*|changeme|none|null|true|false)$")
 
@@ -77,20 +79,20 @@ def looks_secret(value: str, min_len: int) -> bool:
     return classes >= 2 and bool(re.search(r"\d|[^\w\s]", value))
 
 
-def find(prompt: str) -> list[tuple[str, str]]:
-    """[(kind, first 4 characters)] for every secret-looking fragment; values themselves never leave this function."""
-    hits: list[tuple[str, str]] = []
+def find(prompt: str) -> list[str]:
+    """the kind of every secret-looking fragment; no part of a value leaves this function."""
+    hits: list[str] = []
     covered: list[tuple[int, int]] = []
     for kind, pattern in FORMATS:
         for m in re.finditer(pattern, prompt):
-            hits.append((kind, m.group(0)[:4]))
+            hits.append(kind)
             covered.append(m.span())
     for kind, pattern, min_len in NAMED:
         for m in re.finditer(pattern, prompt):
             if any(a <= m.start(1) < b for a, b in covered):
                 continue  # already reported by its exact format
             if looks_secret(m.group(1), min_len):
-                hits.append((kind, m.group(1)[:4]))
+                hits.append(kind)
     return hits
 
 
@@ -112,16 +114,16 @@ def main() -> int:
     hits = find(prompt)
     if not hits:
         return 0
-    kinds = "; ".join(kind if "password" in kind else f"{kind} (starts with '{head}...')" for kind, head in hits[:5])
-    log(f"blocked, session {str(payload.get('session_id', ''))[:12]}: {'; '.join(k for k, _ in hits)}")
+    kinds = "; ".join(dict.fromkeys(hits))
+    log(f"blocked: {kinds}")
     reason = (
         "PROMPT STOPPED: this looks like a secret - " + kinds + ". "
-        "It was not sent to the model and not written to the session file. "
+        "It was not sent to the model. If it is real, change it: the typed text can stay in the history of Claude Code on this computer. "
         "Put the value into a key file outside the project and give only the name of the variable. "
         "A false alarm: start the prompt with [secret-ok]."
     )
     # ensure_ascii keeps the JSON pure ASCII, so the Windows console code page cannot mangle it
-    sys.stdout.write(json.dumps({"decision": "block", "reason": reason}, ensure_ascii=True))
+    sys.stdout.write(json.dumps({"decision": "block", "reason": reason, "suppressOriginalPrompt": True}, ensure_ascii=True))
     return 0
 
 
@@ -136,6 +138,8 @@ def selftest() -> int:
         "pem": "-----BEGIN RSA " + "PRIVATE KEY-----",
         "dsn": "postgres://admin:S3cr3tPass" + "@db.example.com:5432/app",
         "password_en": "password = Hunter2#Zebra",
+        "env_password": "DB_PASSWORD=Hunter2Zebra9",
+        "json_password": '{"password": "Hunter2#Zebra"}',
         "token": "token: " + "9f8e7d6c5b4a3928" + "1706f5e4d3c2b1a0",
         "bearer": "Authorization: Bearer abcdefghijklmnopqrstuvwxyz012345",
     }
@@ -146,6 +150,7 @@ def selftest() -> int:
         "token = os.environ['GITHUB_TOKEN']",
         "password: <your password>",
         "password: must be changed",
+        "a password is required.",
         "do 10 and 14 as you said, then 9 and 58",
         "look at https://github.com/bitwarden/agent-access and the model gpt-5-codex",
         "api key: ${OPENAI_API_KEY}",
@@ -159,7 +164,7 @@ def selftest() -> int:
         hits = find(text)
         if hits:
             failed += 1
-            print(f"FALSE ALARM  {text!r} -> {[k for k, _ in hits]}".encode("ascii", "backslashreplace").decode())
+            print(f"FALSE ALARM  {text!r} -> {hits}".encode("ascii", "backslashreplace").decode())
     print(f"selftest: {len(fake)} secrets, {len(clean)} clean prompts, {failed} failures")
     return 1 if failed else 0
 

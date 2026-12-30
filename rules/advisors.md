@@ -7,7 +7,7 @@
 
 ## Whom
 
-Whoever is connected. In our use GPT (Codex CLI) reads code well and finds other holes than Claude does; Gemini looks at pictures, video and very long documents. Do not write names of models into rules or scripts: they change every few months. Read-only access unless the owner asked for the change to be made.
+Whoever is connected; the owner connects each one with an account of their own (skill `advisors`, `ask.py check` shows who answers). In our use GPT reads code well and finds other holes than Claude does; Gemini takes long documents; DeepSeek gives an independent view for little money; Grok searches X and the web, and its verdicts count for less because it gives way when argued with. What the owner calls confidential goes to nobody without a yes for that company. Do not write names of models into rules or scripts: they change every few months. Read-only access unless the owner asked for the change to be made.
 
 ## How
 

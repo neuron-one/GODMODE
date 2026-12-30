@@ -29,6 +29,9 @@ CASES = [
      "PARTLY PROVEN"),
     ("constraint unmapped", plan("- C1: `tests/test_price.py::test_vat`"), "PARTLY PROVEN"),
     ("no canary", plan("- C1: `tests/test_price.py::test_vat`\n- C2: manual - x", ""), "PARTLY PROVEN"),
+    ("canary that only stops the run", plan("- C1: `tests/test_price.py::test_vat`\n- C2: manual - x", "Canary: `src/price.py:2` -> `import os; os._exit(3)`"), "NOT PROVEN"),
+    ("results outside the repo", plan("- C1: `tests/test_price.py::test_vat`").replace("`.proof/junit.xml`", "`../junit.xml`"), "refused"),
+    ("results over a tracked file", plan("- C1: `tests/test_price.py::test_vat`").replace("`.proof/junit.xml`", "`src/price.py`"), "refused"),
     ("failing code", plan("- C1: `tests/test_price.py::test_vat`\n- C2: manual - x"), "NOT PROVEN"),
 ]
 
@@ -56,7 +59,7 @@ def main():
             p = make_repo(root, plan_text, broken=name == "failing code")
             before = (root / "src" / "price.py").read_bytes()
             r = subprocess.run([sys.executable, str(HERE / "proof_verdict.py"), str(p)], capture_output=True, text=True)
-            got = json.loads(r.stdout).get("verdict", f"error {r.stdout[:200]}")
+            got = json.loads(r.stdout).get("verdict") or "refused"
             restored = (root / "src" / "price.py").read_bytes() == before
             ok = got == want and restored
             bad += not ok

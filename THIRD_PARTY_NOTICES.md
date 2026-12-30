@@ -1,6 +1,6 @@
 # Works of others in this repository
 
-All are under the MIT licence. The full notice stands next to the files or below.
+The works in the table are under the MIT licence. The full notice stands next to the files or below. Sources of ideas are named after the table; nothing of their text is here.
 
 | Where | Author | Source | What was changed |
 |---|---|---|---|
@@ -9,10 +9,11 @@ All are under the MIT licence. The full notice stands next to the files or below
 | `skills/security-audit/engine` | Cloudflare, Inc. | github.com/cloudflare (security-audit skill, commit ff8913c) | `SKILL.md` renamed to `METHOD.md`, tests removed; licence in `engine/LICENSE` |
 | `hooks/skill-shell-guard.py` | Daniel (San) Avila, davila7 | github.com/davila7/claude-code-templates | nothing |
 | `agents/database-architect.md` | Daniel (San) Avila, davila7 | github.com/davila7/claude-code-templates, commit 80472cba75 | hand-offs to other agents, two rules at the end |
-| `skills/intent` (interview rules) | Jesse Vincent | github.com/obra/superpowers | a few rules in our words |
+| `skills/intent/references/builder-check.md` | Jesse Vincent | github.com/obra/superpowers, `brainstorming/references/builder-check.md` | adapted |
+| `skills/intent/SKILL.md` (interview rules) | Jesse Vincent | github.com/obra/superpowers | a few rules in our words |
 | `skills/release` (ideas) | levnikolaevich; gstack | ln-63-deployment-engineer; canary | ideas in our words |
 
-Ideas without copied text: Anthropic, "The AI-native SDLC playbook" (`skills/intent`); Trail of Bits, property-based and mutation testing skills (`skills/testing`); Gary Klein, "Performing a Project Premortem", Harvard Business Review, 2007 (`skills/premortem`).
+Ideas without copied text: Anthropic, "The AI-native SDLC playbook" and the proof pack of the code-modernization plugin (`skills/intent`, the program is our own); Trail of Bits, property-based and mutation testing skills, themselves under CC BY-SA 4.0 (`skills/testing`); Gary Klein, "Performing a Project Premortem", Harvard Business Review, 2007 (`skills/premortem`).
 
 `skills/desktop-apps` drives Cua Driver by trycua (MIT, github.com/trycua/cua). The program is not included.
 

@@ -4,7 +4,8 @@
   python mutate.py <project> --cmd "<test command>" --diff master        only the lines changed since master
 
 Works in copies of the tracked files, the project itself is never touched. Any language, any test runner: the command
-runs in the copy, exit 0 = the tests noticed nothing. node_modules is linked, a Python .venv is used by its full path.
+runs in the copy, exit 0 = the tests noticed nothing. node_modules is linked, not copied: tests that write into it write
+into yours. A Python .venv is used by its full path.
 Prints the faults nobody noticed. Each is one of three: a missing test, dead code, or a change without effect.
 """
 import argparse, os, pathlib, random, re, shutil, subprocess, sys, tempfile, threading, time
@@ -70,7 +71,15 @@ def faults(file, only):
             yield file, n + 1, line.strip(), new.strip() or "(line removed)", changed
 
 
-only = {f.replace("\\", "/"): None for f in a.files}
+def inside(f):
+    """a path inside the project, or the end: only copies are ever broken"""
+    p = (root / f).resolve()
+    if root not in p.parents or not p.is_file():
+        sys.exit(f"not a file of this project: {f}")
+    return p.relative_to(root).as_posix()
+
+
+only = {inside(f): None for f in a.files}
 if a.diff:
     name = None
     for l in git("diff", "-U0", "--no-color", "--relative", a.diff, "--", *a.files).splitlines():
@@ -121,7 +130,7 @@ def run(d, limit):
 def attempt(f):
     if not hasattr(local, "d"):
         local.d = copy()
-    path = local.d / f[0]; before = path.read_text(encoding="utf-8")
+    path = (local.d / f[0]).resolve(); assert tmp.resolve() in path.parents, "outside the copy"; before = path.read_text(encoding="utf-8")
     try:
         path.write_text(f[4], encoding="utf-8")
         return f, run(local.d, limit)[1]

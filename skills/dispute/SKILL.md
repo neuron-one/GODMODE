@@ -21,8 +21,9 @@ Python 3.10 or newer, and three voices: `claude` (Claude Code), `codex` (Codex C
 4. **Facts.** Split the question into 4-8 sub-questions. For each search the web in several wordings, open the pages, save their text into a folder, and write `facts.json`: 40-250 facts, one precise claim each, with the exact quote, address, date and who says it. Search also for what speaks against the likely answer. Then
    `python scripts/facts.py check facts.json` and `python scripts/facts.py quotes facts.json <folder of pages>`.
    A register that fails is mended, never disputed on. Format: the head of `facts.py`.
-5. **Dispute**, in the background, 30-50 minutes, about 45 calls:
-   `python scripts/dispute.py run <folder> "<question>" --facts facts.json --context context.md [--third deepseek]`
+5. **Dispute**, in the background, 20-50 minutes, about 45 calls:
+   `python scripts/dispute.py run <folder> "<question>" --facts facts.json --pages <folder of pages> --context context.md [--third deepseek]`
+   `--pages` looks up every quote once more and tells the voices that the words are checked; too few facts stop the run.
    Stopped = the same command goes on from the last step. A limit is waited out, no family is replaced.
 6. **Protocol, right after the run, before a word about the result.** Read `<folder>/protocol.md`; look into each fault. Say in the same message: clean, or what failed and whether it touched the answer. BROKEN (exit 3) = no result is reported before it is mended or run again.
 7. **A costly decision: run it twice** in two folders on the same facts. What agrees in both holds better; what differs (dates, prices, thresholds) is a draft.
@@ -35,7 +36,7 @@ frame and doubter -> contest of facts (a family never judges the facts it brough
 
 ## Rules kept by code
 
-- A vote moves by more than 10 points only with a fact of the register; without it the old vote stands.
+- A vote moves by more than 10 points only if it names a fact of the register; without it the old vote stands. Whether the fact carries the move is not checked: read the reasons.
 - Numbers are the mean of private votes; the author cannot write his own.
 - The author corrects only blows upheld by a judge who neither wrote nor struck.
 - The way and the details are signed apart; consent after an objection without a reason is shown as a reservation; no agreement is shown as no agreement.

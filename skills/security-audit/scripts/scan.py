@@ -2,7 +2,7 @@
 
   python scan.py <repo> [--bundle dist] [--min 7]
 
-Sends only public package names and versions to osv.dev. Key values are never printed. Exit 1 = something to look at.
+Sends the names and versions of your packages to osv.dev, names of private packages too. Key values are never printed. Exit 1 = something to look at.
 """
 import argparse, json, pathlib, re, shutil, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
@@ -73,7 +73,7 @@ def keys():
     rows = {}
     for h in hits:
         rows[(h["File"], h["RuleID"])] = rows.get((h["File"], h["RuleID"]), 0) + 1
-    quiet = re.compile(r"test|spec|fixture|example|/_?(verify_)?pages\w*/|\.lazyweb", re.I)
+    quiet = re.compile(r"(^|/)(tests?|__tests__|specs?|fixtures?|examples?|e2e)/|(^|/)test_[^/]*$|[._-](test|spec|example|sample)s?\.[^/]*$|\.example$", re.I)
     out = [f"{'  ' if quiet.search(f) else '! '}{n} x {rule}  {f}" for (f, rule), n in sorted(rows.items())]
     loud = [x for x in out if x[0] == "!"]
     env = [f"! tracked by git: {f}" for f in tracked if re.search(r"(^|/)\.env(\.(?!example|sample|template)[^/]*)?$|\.(pem|p12|pfx|jks|keystore)$", f)]
@@ -84,7 +84,7 @@ def keys():
             for i, line in enumerate((repo / f).read_text(encoding="utf-8", errors="replace").splitlines(), 1)
             if len(line) < 400 and re.search(r"""\b\w*(password|passwd|secret_key|api_key|_token|secret)["']?\s*(:\s*str\s*=|=|:)\s*["'](?![^"']*(change|example|your|xxx|\*\*|\.\.\.|placeholder))[A-Za-z0-9!@#%^&*_+=./-]{8,}["']""", line, re.I)
             and not re.search(r"publishable|INDEXNOW", line, re.I)]
-    return env + loud + words + code + ([f"  {len(out) - len(loud)} more in tests, examples and collected web pages"] if len(out) > len(loud) else [])
+    return env + loud + words + code + ([f"  {len(out) - len(loud)} more in tests and examples"] if len(out) > len(loud) else [])
 
 
 def workflows():
@@ -109,7 +109,7 @@ def shells():
     if not files:
         return []
     r = sh(tool("shellcheck"), "-f", "gcc", "-S", "warning", "-e", "SC1017", *files)
-    return ["  " + l.replace(str(repo), "").lstrip("\\/") for l in r.stdout.splitlines()]
+    return [("! " if ": error:" in l else "  ") + l.replace(str(repo), "").lstrip("\\/") for l in r.stdout.splitlines()]
 
 
 def bundle():

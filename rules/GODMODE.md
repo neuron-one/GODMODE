@@ -40,7 +40,7 @@ The skills and texts named here are installed next to this file. Details are rea
 
 ## 5. Decisions
 
-23. **Other families of models advise, the owner decides.** Read `advisors.md` for whom to ask and how. Agreement between models is not evidence.
+23. **Other families of models advise, the owner decides.** Skill `advisors`, and `advisors.md` for whom to ask and how. Agreement between models is not evidence.
 24. **A decision that is costly to undo**: skill `dispute`. Three different families on the same checked facts. Several agents of one family are one voice and prove nothing.
 25. **Before a big commitment** (more than a month of work, a contract, a launch, a hire): skill `premortem`.
 26. **Every few weeks, each running project: go on, change or stop?** With the numbers. A stopped project with a written reason is a result.

@@ -1,7 +1,7 @@
 """voices.py: one way to ask each model family. Every voice answers from the text it is given: no web, no files, no tools.
   python voices.py            who can take part on this computer (one short call each)
 Claude, GPT and Gemini go through their command line programs and your own subscriptions: claude (Claude Code), codex (Codex CLI), agy (Antigravity CLI).
-DeepSeek goes through its API: DEEPSEEK_API_KEY in the environment. Models can be named: DISPUTE_CLAUDE_MODEL, DISPUTE_GPT_MODEL, DISPUTE_GEMINI_MODEL, DISPUTE_DEEPSEEK_MODEL."""
+DeepSeek goes through its API: DEEPSEEK_API_KEY in the environment or in ~/.config/godmode/keys.env. Models can be named: DISPUTE_CLAUDE_MODEL, DISPUTE_GPT_MODEL, DISPUTE_GEMINI_MODEL, DISPUTE_DEEPSEEK_MODEL."""
 import json, os, pathlib, re, shutil, subprocess, sys, tempfile, urllib.error, urllib.request, uuid
 SCRATCH = pathlib.Path(tempfile.gettempdir()) / "godmode_dispute"; TIMEOUT = 1500
 PAID = ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "OPENAI_API_KEY", "GEMINI_API_KEY", "GOOGLE_API_KEY")      # taken out of the environment: the voices run on subscriptions, never silently on a paid key
@@ -11,13 +11,15 @@ class VoiceFailed(Exception):
     def __init__(self, kind, detail=""): super().__init__(f"{kind}: {detail}"[:400]); self.kind = kind
 
 def kind(text): return "quota" if any(w in text.lower() for w in ("usage limit", "rate limit", "limit reached", "hit your limit", "429", "quota", "resource_exhausted", "too many requests")) else "down"
+SECRET = re.compile(r"KEY|TOKEN|SECRET|PASSWORD|PASSWD|CREDENTIAL", re.I)      # the voices need none of them
 def program(name):
     p = shutil.which(name)
     if not p: raise VoiceFailed("missing", f"the program {name} is not installed")
     return p
 def run(args, text, **env):
-    SCRATCH.mkdir(exist_ok=True); e = {k: v for k, v in os.environ.items() if k not in PAID}; e.update(env)
-    return subprocess.run(args, input=text, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=TIMEOUT, cwd=str(SCRATCH), env=e)
+    e = {k: v for k, v in os.environ.items() if k not in PAID and not SECRET.search(k)}; e.update(env)
+    with tempfile.TemporaryDirectory(prefix="godmode-", ignore_cleanup_errors=True) as empty:      # nothing lies there to be read
+        return subprocess.run(args, input=text, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=TIMEOUT, cwd=empty, env=e)
 
 def claude(system, prompt):
     SCRATCH.mkdir(exist_ok=True); f = SCRATCH / f"system_{uuid.uuid4().hex}.md"; f.write_text(system, encoding="utf-8")      # through a file: Windows cuts a multi-line argument
@@ -31,7 +33,7 @@ def claude(system, prompt):
 
 def gpt(system, prompt):
     SCRATCH.mkdir(exist_ok=True); last = SCRATCH / f"gpt_{uuid.uuid4().hex}.txt"; m = os.environ.get("DISPUTE_GPT_MODEL")
-    r = run([program("codex"), "exec", "--skip-git-repo-check", "-s", "read-only", "--color", "never", "-c", 'web_search="disabled"', *(["-m", m] if m else []), "-o", str(last), "-"], system + "\n\n" + prompt)
+    r = run([program("codex"), "exec", "--skip-git-repo-check", "-s", "read-only", "--color", "never", "-c", 'web_search="disabled"', "-c", "mcp_servers={}", *[x for f in ("shell_tool", "apps", "browser_use") for x in ("--disable", f)], *(["-m", m] if m else []), "-o", str(last), "-"], system + "\n\n" + prompt)
     out = last.read_text(encoding="utf-8").strip() if last.exists() else ""; last.unlink(missing_ok=True)
     if not out: raise VoiceFailed(kind(r.stdout + r.stderr), (r.stderr or r.stdout)[-300:])
     return out
@@ -64,8 +66,11 @@ def gemini(system, prompt):
     return out
 
 def deepseek(system, prompt):
-    key = os.environ.get("DEEPSEEK_API_KEY")
-    if not key: raise VoiceFailed("missing", "DEEPSEEK_API_KEY is not set")
+    key = os.environ.get("DEEPSEEK_API_KEY"); f = pathlib.Path.home() / ".config/godmode/keys.env"
+    if not key and f.exists():      # the same file the skill advisors uses: NAME=value or NAME_FILE=path
+        find = lambda n, t: (m := re.search(rf"^\s*(?:export\s+)?{n}\s*=\s*[\"']?([^\"'\r\n]+)", t, re.M)) and m[1].strip(); t = f.read_text(encoding="utf-8-sig"); key = find("DEEPSEEK_API_KEY", t)
+        if not key and (p := find("DEEPSEEK_API_KEY_FILE", t)) and pathlib.Path(p).expanduser().exists(): key = find("DEEPSEEK_API_KEY", pathlib.Path(p).expanduser().read_text(encoding="utf-8-sig"))
+    if not key: raise VoiceFailed("missing", f"DEEPSEEK_API_KEY is not set (environment or {f})")
     q = urllib.request.Request("https://api.deepseek.com/chat/completions", json.dumps({"model": os.environ.get("DISPUTE_DEEPSEEK_MODEL", "deepseek-v4-pro"), "messages": [{"role": "system", "content": system}, {"role": "user", "content": prompt}]}).encode(), {"Authorization": f"Bearer {key}", "Content-Type": "application/json"})
     try:
         with urllib.request.urlopen(q, timeout=TIMEOUT) as r: d = json.load(r)

@@ -2,7 +2,7 @@
 
     python proof_verdict.py <path/to/plan.md> [--timeout SEC]
 
-Method borrowed from Anthropic's code-modernization plugin (proof_pack.py, 2026-10):
+Method after Anthropic's code-modernization plugin (proof_pack.py, 2026-10):
 1. Clean run: the results file is deleted, the test command runs, counts come from the runner's own
    JUnit XML. No results file, or zero tests executed, is a failure.
 2. Every Constraint of intent.md (`- C1: ...`) is named in plan.md. A named test that is absent from the
@@ -19,7 +19,8 @@ plan.md, section `## Proof`:
 
 Verdict: PROVEN, PARTLY PROVEN (what is missing) or NOT PROVEN. Recomputed on every run; written to
 proof.json next to plan.md. Exit 0 PROVEN, 1 PARTLY PROVEN or NOT PROVEN, 2 plan, repo or restore problem.
-Runs the commands written in plan.md: use it only on plans from this repo.
+Runs the command written in plan.md, like any test command of the project: read the plan of somebody else before.
+The results file and the canary must lie inside the repository; a results file that git tracks is refused.
 """
 import argparse
 import hashlib
@@ -90,6 +91,13 @@ def find_test(spec, cases):
     return "passed" if "passed" in hits else "named, not run"
 
 
+def inside(repo, name):
+    p = (repo / name).resolve()
+    if repo.resolve() not in p.parents or ".git" in p.relative_to(repo.resolve()).parts:
+        fail("a path outside the repository", file=name)
+    return p
+
+
 def run_tests(repo, cmd, results, timeout):
     if results.exists():
         results.unlink()
@@ -111,7 +119,7 @@ def canary(repo, spec, cmd, results, timeout):
     m = re.match(r"^\s*`([^`]+):(\d+)`\s*->\s*`([^`]*)`", spec)
     if not m:
         fail("Canary line must read: Canary: `path:LINE` -> `replacement`", canary=spec)
-    target, line_no, repl = repo / m.group(1), int(m.group(2)), m.group(3)
+    target, line_no, repl = inside(repo, m.group(1)), int(m.group(2)), m.group(3)
     if not target.is_file():
         fail("canary file not found", file=m.group(1))
     raw = target.read_bytes()
@@ -131,8 +139,8 @@ def canary(repo, spec, cmd, results, timeout):
         shutil.copy2(backup, target)
         if sha(target) != before:
             fail("canary restore FAILED: file differs from its backup", file=str(target), backup=str(backup))
-    red = code != 0 or (cases is not None and any(s == "failed" for _, _, s in cases))
-    return {"at": f"{m.group(1)}:{line_no}", "replacement": repl, "tests_went_red": red, "restored": True}
+    red = any(s == "failed" for _, _, s in cases or [])      # a timeout or a runner that did not start is no proof that a test notices
+    return {"at": f"{m.group(1)}:{line_no}", "replacement": repl, "tests_went_red": red, "exit": code, "restored": True}
 
 
 def main():
@@ -152,7 +160,9 @@ def main():
     cmd, res = field(proof, "Test command"), field(proof, "Test results")
     if not cmd or not res:
         fail("plan.md ## Proof needs 'Test command: `...`' and 'Test results: `<junit xml path>`'")
-    results = repo / res
+    results = inside(repo, res)
+    if results.suffix != ".xml" or subprocess.run(["git", "-C", str(repo), "ls-files", "--error-unmatch", str(results)], capture_output=True).returncode == 0:
+        fail("Test results must be an .xml file that the tests write and git does not track", file=res)
     results.parent.mkdir(parents=True, exist_ok=True)
 
     not_proven, partly = [], []
@@ -194,8 +204,10 @@ def main():
     elif not not_proven:  # a canary on a red suite proves nothing
         can = canary(repo, cm.group(1), cmd, results, a.timeout)
         if not can["tests_went_red"]:
-            not_proven.append(f"canary at {can['at']} left the tests green")
-        run_tests(repo, cmd, results, a.timeout)  # leave the results file of the real code, not the canary
+            not_proven.append(f"canary at {can['at']} made no test fail (exit {can['exit']})")
+        code, cases, tail = run_tests(repo, cmd, results, a.timeout)  # leave the results file of the real code, not the canary
+        if code != 0 or not cases or any(c[2] == "failed" for c in cases):
+            not_proven.append(f"the tests did not come back green after the canary (exit {code})")
 
     verdict = "NOT PROVEN" if not_proven else "PARTLY PROVEN" if partly else "PROVEN"
     out = {"verdict": verdict, "not_proven": not_proven, "missing": partly, "waiting_for_person": waiting,

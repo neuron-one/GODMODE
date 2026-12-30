@@ -9,12 +9,14 @@
 #   switch.sh <root> --back                 return to the release before the current one
 #
 # release.conf:
-#   COMPOSE=deploy/docker-compose.yml       path inside the release; our images there: image: "nest-web:${RELEASE}"
+#   COMPOSE=deploy/docker-compose.yml       path inside the release; our images there: image: "example-web:${RELEASE}"
 #   PROVE='curl -fsS -m 10 https://site/health | grep -q "$RELEASE"'   must fail when the new version does not work
 #   BEFORE='docker compose exec -T db ...'  optional: backup, migration that the old version survives. A failure stops the release
 #   PROVE_SECONDS=90  KEEP=3  MIN_FREE_GB=5
 set -Eeuo pipefail
 ROOT=${1:?root folder}; ID=${2:?release id or --back}; shift 2
+name_ok() { case $1 in ''|.*|-*|*[!A-Za-z0-9._-]*) return 1 ;; esac; }     # it goes into paths and commands
+[ "$ID" = "--back" ] || name_ok "$ID" || { echo "a release id may hold only letters, digits, dot, dash and underscore, and starts with a letter or a digit" >&2; exit 2; }
 # shellcheck disable=SC1091
 . "$ROOT/release.conf"
 PROVE_SECONDS=${PROVE_SECONDS:-90}; KEEP=${KEEP:-3}; MIN_FREE_GB=${MIN_FREE_GB:-5}
@@ -47,19 +49,24 @@ prove() { # two good answers in a row, or the time is up
 
 log "start $ID (now ${OLD:-nothing})"
 dc "$ID" config -q
-[ "$BACK" = 1 ] || dc "$ID" build "$@"                                    # the old release keeps working meanwhile
-if [ -n "${BEFORE:-}" ] && [ "$BACK" = 0 ]; then RELEASE=$ID bash -Eeuo pipefail -c "cd '$ROOT/releases/$ID' && $BEFORE" || { log "stopped $ID: BEFORE failed, nothing was switched"; exit 1; }; fi
+if [ "$BACK" = 0 ]; then
+  before=$(docker images --format '{{.Repository}}:{{.Tag}}')
+  dc "$ID" build "$@"                                                     # the old release keeps working meanwhile
+  # written down: what this script made itself. Nothing else is ever deleted
+  dc "$ID" config --images | grep -- ":$ID\$" | sort -u | while read -r image; do grep -qxF -- "$image" <<<"$before" || echo "$image" >> "$ROOT/images.log"; done || true
+fi
+if [ -n "${BEFORE:-}" ] && [ "$BACK" = 0 ]; then RELEASE=$ID bash -Eeuo pipefail -c 'cd "$1" && eval "$2"' _ "$ROOT/releases/$ID" "$BEFORE" || { log "stopped $ID: BEFORE failed, nothing was switched"; exit 1; }; fi
 
 if dc "$ID" up -d --no-build "$@" && prove "$ID"; then
   ln -sfn "releases/$ID" "$ROOT/current"
   log "live $ID"
-  # Only now, and only our own images of releases older than the last KEEP live ones.
+  # Only now, and only images this script made (images.log) for releases older than the last KEEP live ones.
   keep=$(awk '$2 == "live" { print $3 }' "$ROOT/releases.log" | tac | awk '!s[$0]++' | head -n "$KEEP")
-  dc "$ID" config --images | sed -n "s/:$ID\$//p" | sort -u | while read -r name; do
-    docker images --format '{{.Tag}}' "$name" | while read -r tag; do
-      grep -qxF -- "$tag" <<<"$keep" || docker rmi "$name:$tag" >/dev/null 2>&1 || true
+  if [ -f "$ROOT/images.log" ]; then
+    sort -u "$ROOT/images.log" | while read -r image; do
+      grep -qxF -- "${image##*:}" <<<"$keep" || docker rmi "$image" >/dev/null 2>&1 || true
     done
-  done
+  fi
   exit 0
 fi
 

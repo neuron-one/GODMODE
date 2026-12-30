@@ -5,7 +5,7 @@
 
 # GODMODE 2.0
 
-[The harness](#the-harness) | [Install](#install) | [Skills](#skills) | [Memory](#memory) | [The dispute](#the-dispute) | [Guards](#guards) | [Rules](#rules) | [Measured](#measured-not-promised) | [Questions](#questions)
+[The harness](#the-harness) | [Install](#install) | [Skills](#skills) | [Memory](#memory) | [Advisors](#advisors) | [The dispute](#the-dispute) | [Guards](#guards) | [Rules](#rules) | [Measured](#measured-not-promised) | [Questions](#questions)
 
 A harness for Claude Code: rules, skills, memory, proof and guards that turn a clever model into somebody you can leave a project with. One person decides. Claude leads the work, proves it, and is kept from destroying it by accident.
 
@@ -34,15 +34,28 @@ It is a set of plain files and small Python programs. You can read all of it, ta
 ```
 git clone https://github.com/neuron-one/GODMODE
 cd GODMODE
-python install.py --dry-run     # shows every step, changes nothing
+python install.py --dry-run     # names every file and change, changes nothing
 python install.py
+python install.py --check       # what works here and what can still be connected
 ```
 
-Windows, macOS, Linux. Python 3.10 or newer, no other packages. `python install.py --uninstall` takes everything back.
+Made for Windows, macOS and Linux, used every day on Windows. The installer needs Python 3.10 or newer and nothing else. `python install.py --uninstall` takes out what it put in and puts back what it replaced.
+
+Rules, skills, notes and guards work at once with Claude Code alone. The rest is connected by you, when you want it:
+
+| What | Needs |
+|---|---|
+| GPT and Gemini as advisors, the dispute | Codex CLI and Antigravity CLI, signed in with your own subscriptions |
+| DeepSeek and Grok as advisors | your own paid keys, see [Advisors](#advisors) |
+| `security-audit` | Git; Node.js for the full audit; for the quick scan gitleaks, osv-scanner, zizmor, actionlint, shellcheck. One that is missing is named, not skipped in silence |
+| `testing`, `intent` | Git and the test runner of your project |
+| `release` | a server with Docker Compose |
+| `desktop-apps` | Windows and the free Cua Driver |
+| the guard for skills | Claude Code 2.1.332 or newer |
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/install-dark.svg">
-  <img src="assets/install-light.svg" alt="What the installer changes in your .claude folder: one line in CLAUDE.md, three guards in settings.json, 16 skills, one agent, one new folder" width="100%">
+  <img src="assets/install-light.svg" alt="What the installer changes in your .claude folder: one line in CLAUDE.md, three guards in settings.json, 17 skills, one agent, one new folder" width="100%">
 </picture>
 
 > **You had version 1?** Install this one anew. The skills of version 1 lay in folders inside folders, and Claude Code no longer sees such skills. It says nothing about it.
@@ -61,13 +74,13 @@ python install.py --only guards
 /plugin install godmode@neuron-one
 ```
 
-A skill of yours with the same name is never overwritten: the installer names it and leaves it alone.
+A skill of yours with the same name is named and left alone. Only with `--replace` does ours take its place; yours goes to a backup and comes back when you uninstall.
 
 ## Skills
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/inside-dark.svg">
-  <img src="assets/inside-light.svg" alt="Before the work, while working, proof, memory: sixteen skills and one agent" width="100%">
+  <img src="assets/inside-light.svg" alt="Before the work, while working, proof, memory: seventeen skills and one agent" width="100%">
 </picture>
 
 You do not have to call them. Claude sees one line about each and opens the right one when your words fit. By name works too: `/premortem`, `/testing`, `/handoff`.
@@ -89,6 +102,7 @@ You do not have to call them. Claude sees one line about each and opens the righ
 <tr><td width="76" align="center"><img src="assets/skill/ui-details.svg" width="56" alt=""></td><td width="180"><b><code>ui-details</code></b></td><td>Everything static that makes a screen finished, in 12 sections: type, palette, contrast, spacing, layout down to 320 px, surfaces, icons, words on buttons and errors, forms, tables, focus and screen readers, jumping content. Exact values, not taste. It finishes a look, it does not invent one.<br>Say: <em>"this screen feels unfinished"</em></td></tr>
 <tr><td width="76" align="center"><img src="assets/skill/motion.svg" width="56" alt=""></td><td width="180"><b><code>motion</code></b></td><td>Everything that moves, in 11 sections. For interfaces: whether it should move at all, how long, what happens when it is interrupted, dropped frames, gestures, React Native. For objects and characters: weight, fall, bounce, material, emotion. And how to take motion out.<br>Say: <em>"make this drawer feel right"</em></td></tr>
 <tr><td width="76" align="center"><img src="assets/skill/desktop-apps.svg" width="56" alt=""></td><td width="180"><b><code>desktop-apps</code></b></td><td>Hands for Windows programs that have no commands: reads buttons and fields as text, presses and types in the background while your window stays in front. Never banks, passwords or permission windows. Needs a separate free program.<br>Say: <em>"click through this installer for me"</em></td></tr>
+<tr><td width="76" align="center"><img src="assets/skill/advisors.svg" width="56" alt=""></td><td width="180"><b><code>advisors</code></b></td><td>A second opinion in one call from GPT, Gemini, DeepSeek or Grok. They look through the project and our skills themselves, read-only, and answer with file and line. Grok also searches X and the web. <a href="#advisors">How to connect them</a>.<br>Say: <em>"let DeepSeek look at this module"</em>, <em>"what do people on X say about it?"</em></td></tr>
 <tr><td width="76" align="center"><img src="assets/skill/database-architect.svg" width="56" alt=""></td><td width="180"><b><code>database-architect</code></b></td><td>An agent, not a skill: designs tables and migrations and tests them on a real scratch database before it hands them over. One tenant must not see the rows of another, a large table must not be locked while people work.<br>Say: <em>"add a required column to a table of 50 million rows"</em></td></tr>
 </table>
 
@@ -124,6 +138,28 @@ Three files carry a project over any break:
 - **The notes** answer "what do we know and why did we decide so".
 - **`HANDOFF.md`** answers "what is the very next step", and is thrown away when it is done.
 
+## Advisors
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/advisors-dark.svg">
+  <img src="assets/advisors-light.svg" alt="GPT, Gemini, DeepSeek and Grok: how each is connected, what each may read, and that none can change your files" width="100%">
+</picture>
+
+One family of models has its own blind spots, and it does not see them. So before a decision that is hard to undo, after two failed fixes of one bug, or before a release, Claude asks another family, checks each of its findings in the code and tells you what holds.
+
+**You connect them yourself, as many as you like, each with your own account:**
+
+| Advisor | How |
+|---|---|
+| GPT | install Codex CLI, run `codex login`, sign in with your ChatGPT subscription |
+| Gemini | install Antigravity CLI, start `agy` once and sign in with Google |
+| DeepSeek | a key from platform.deepseek.com, as `DEEPSEEK_API_KEY` |
+| Grok | a key from console.x.ai, as `XAI_API_KEY` |
+
+A key goes into the environment or into `~/.config/godmode/keys.env`, one `NAME=value` in a line. Never into the chat. Then `python ~/.claude/skills/advisors/scripts/ask.py check` asks each of them for one word and says who answers.
+
+DeepSeek and Grok get three tools: list, read, search. They do not see what git ignores, `.env`, key files or anything outside the project; keys inside a file are cut out by their usual forms. A folder that must never leave your computer goes into `~/.config/godmode/closed.txt`, for all of them or for one.
+
 ## The dispute
 
 <picture>
@@ -135,10 +171,10 @@ Ask one model twice and it agrees with itself. Let three agents of one family de
 
 What the program does and no prompt can promise:
 
-- **No giving in.** A vote moves by more than 10 points only with a fact from the list. "The others convinced me" is put back to the old number.
+- **No giving in.** A vote moves by more than 10 points only if it names a fact from the list. "The others convinced me" is put back to the old number.
 - **No judge in his own case.** Whoever wrote the decision does not decide which criticism is right.
 - **No silent consensus.** The way and its details are signed apart. Two against one is shown as two against one.
-- **No hidden faults.** Every run ends with a protocol: clean, mended or broken. A broken run gives no result.
+- **No hidden faults.** Every run ends with a protocol: clean, mended or broken. The answer of a broken run says on its first line that it may not be used.
 
 Step by step, with who holds which role:
 
@@ -151,9 +187,16 @@ Step by step, with who holds which role:
 /dispute Should we split the monolith before the second team starts in March?
 ```
 
-<!-- EXAMPLE -->
+**A real one.** *May a change written by an AI agent be merged without a human reading it when all tests are green?* We gave the three families 154 facts from 28 sites. The answer: no. A named human reads every change; the one exception is what provably leaves the shipped product unchanged. All three signed. [The whole answer with votes, objections and sources](examples/unread-merge.md).
 
-It runs on your subscriptions through the command line programs of Claude Code, Codex and Antigravity, about 45 calls in 30 to 50 minutes. It is meant for decisions that are costly to undo, not for lookups. It is not proven that it beats one strong model with the same facts; what we see is that it catches overclaims and shows how firm an answer is.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/votes-dark.svg">
+  <img src="assets/votes-light.svg" alt="Votes of Claude, GPT and Gemini on five claims, before and after the clash" width="100%">
+</picture>
+
+Look at the last line. Alone, Claude and Gemini believed that reading a random sample shows what the tests miss: 84% and 79%. GPT gave it 12%, because the promise named no sample size. Then each had to argue the other side, and Claude did the arithmetic against itself: about 20 changes read in four months find a fault rate of 5% only in two cases out of three. They came down to 57% and 25%. A show of hands would have kept the mistake.
+
+It runs on your subscriptions through the command line programs of Claude Code, Codex and Antigravity; DeepSeek as the third voice takes your paid key. About 45 calls in 20 to 50 minutes. It is meant for decisions that are costly to undo, not for lookups. It is not proven that it beats one strong model with the same facts; what we see is that it catches overclaims and shows how firm an answer is.
 
 ## Guards
 
@@ -166,11 +209,11 @@ A rule in a text is a request. A guard is a program that Claude Code calls itsel
 
 | Guard | Stops |
 |---|---|
-| Commands | forced deletion, forced push to the main branch, throwing away uncommitted work, erasing disks; asks before dropped tables and deleted volumes |
-| Prompts | a password or key pasted into the chat, before it is sent and written to the session file |
-| Skills | commands a skill tries to run while it is only being loaded |
+| Commands | forced deletion of folders, forced push to the main branch, throwing away uncommitted work, erasing disks; asks before other forced pushes, dropped tables and deleted volumes |
+| Prompts | a password or key of a known form pasted into the chat, before it is sent to the model. Change it all the same: Claude Code may keep what you typed in its history on your disk |
+| Skills | most commands a skill tries to run while it is only being loaded; plain reading is let through |
 
-They stop slips, not an attacker. What they do and do not do: [SECURITY.md](SECURITY.md).
+They read text, so they stop slips, not an attacker, and now and then a harmless command. What they do and do not do: [SECURITY.md](SECURITY.md).
 
 ## Rules
 
@@ -212,13 +255,13 @@ These are our own small tests, not a benchmark.
 
 ## Questions
 
-**Do I need GPT and Gemini?** Only for the dispute and for second opinions. Everything else works with Claude Code alone.
+**Do I need GPT, Gemini, DeepSeek or Grok?** Only for second opinions and the dispute. Everything else works with Claude Code alone.
 
 **Do I have to be a programmer?** No. You need Python installed and four lines in a terminal. The skills ask in plain words and explain what they found.
 
-**Why 16 skills and not 56, as in version 1?** Two skills with the same purpose make Claude pick by luck, and a text it would have written anyway is dead weight. We merged the doubles and removed what changed nothing.
+**Why 17 skills and not 56, as in version 1?** Two skills with the same purpose make Claude pick by luck, and a text it would have written anyway is dead weight. We merged the doubles and removed what changed nothing.
 
-**Does anything leave my computer?** The rules, skills, notes and guards are files on your disk; nothing is collected about you. A dispute or a second opinion sends the question and its material to the company of that model, and Claude is told to choose on purpose what goes there: no keys, no personal data.
+**Does anything leave my computer?** The rules, skills, notes and guards are files on your disk; nothing is collected about you. A dispute or a second opinion sends the question and its material to the company of that model, and Claude is told to choose on purpose what goes there: no keys, no personal data. The scan of packages sends their names and versions to osv.dev. What is written on your own disk stands in [SECURITY.md](SECURITY.md).
 
 **Will it slow Claude down?** The rules are read at every start, a skill only when it is needed.
 
@@ -228,6 +271,6 @@ These are our own small tests, not a benchmark.
 
 ## Licence and credits
 
-MIT. A good part stands on the work of others, all of them named in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Not affiliated with Anthropic, OpenAI or Google.
+MIT. A good part stands on the work of others, all of them named in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Not affiliated with Anthropic, OpenAI, Google, DeepSeek or xAI.
 
 Made by NEURON.ONE. We build tools, products and working orders of this kind for companies: open an issue with the word "work" if you have something hard.
