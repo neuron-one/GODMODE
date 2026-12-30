@@ -140,7 +140,9 @@ Three files carry a project over any break:
 
 ## Agents
 
-One lead, helpers on demand. The Claude you talk to does the work itself, with the right skill open. It creates an agent when one of these is true, writes its task for this one job, and the agent is gone when it has answered.
+**One orchestrator, dynamic subagents.** The main work is done by one orchestrator, the Claude you talk to. It knows the whole context, so no detail is lost on the way to a helper and back.
+
+Subagents are created only for certain kinds of tasks, as many as the task needs. Each gets a task written for this one job, with a skill if it needs one, and is gone when it has answered.
 
 | When | Example |
 |---|---|
@@ -149,7 +151,7 @@ One lead, helpers on demand. The Claude you talk to does the work itself, with t
 | there is a lot to read and only the answer matters | a search through hundreds of files |
 | the check must not come from the maker | `verify-deep` and `intent` give a fresh agent the files, not the story |
 
-An agent starts empty and returns only a summary, so what it was not told it does not know. That is why every task names the goal, the paths, the limits, what was already tried and how the result will be checked, and no two agents own the same thing. One agent is kept as a file, `database-architect`; everybody else is made for the job.
+A subagent starts empty and returns only a summary, so what it was not told it does not know. That is why every task names the goal, the paths, the limits, what was already tried and how the result will be checked, and no two agents own the same thing. One agent is kept as a file, `database-architect`; everybody else is made for the job.
 
 Where a swarm pays we have measured it: the audit in parts found 49 confirmed faults where one pass found 5 to 7. For ordinary work we have no such measurement, only our practice: a crowd of agents mostly costs tokens and loses details on the way back.
 
@@ -271,7 +273,7 @@ These are our own small tests, not a benchmark.
 ## Since version 1
 
 - **56 skills became 17.** We merged the doubles: six ways to ask or attack with another model are now `advisors` and `dispute`, the texts about safe commands and secrets are now guards that really stop them. We dropped general texts on frontend, backend, Python, Docker and the like: Claude knows this without us.
-- **Agents stayed dynamic, with less ceremony.** Version 1 built them from three to five skills like bricks and asked for message envelopes, activity logs and a separate copy of the project for each. Those were instructions, no program behind them. Now the task is written for the job, and doing the work without an agent is the normal case.
+- **Subagents stayed dynamic, but became the exception.** Version 1 built them from three to five skills like bricks and asked for message envelopes, activity logs and a separate copy of the project for each. Those were instructions, no program behind them. Now the task is written for the job, and doing the work without an agent is the normal case.
 - **New:** notes and handoff between sessions, DeepSeek and Grok as advisors, a dispute led by a program, an installer that can take everything out again.
 
 ## Questions
