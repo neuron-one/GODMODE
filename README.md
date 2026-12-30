@@ -5,7 +5,7 @@
 
 # GODMODE 2.0
 
-[The harness](#the-harness) | [Install](#install) | [Skills](#skills) | [Memory](#memory) | [Advisors](#advisors) | [The dispute](#the-dispute) | [Guards](#guards) | [Rules](#rules) | [Measured](#measured-not-promised) | [Questions](#questions)
+[The harness](#the-harness) | [Install](#install) | [Skills](#skills) | [Memory](#memory) | [Agents](#agents) | [Advisors](#advisors) | [The dispute](#the-dispute) | [Guards](#guards) | [Rules](#rules) | [Measured](#measured-not-promised) | [Since version 1](#since-version-1) | [Questions](#questions)
 
 A harness for Claude Code: rules, skills, memory, proof and guards that turn a clever model into somebody you can leave a project with. One person decides. Claude leads the work, proves it, and is kept from destroying it by accident.
 
@@ -138,6 +138,21 @@ Three files carry a project over any break:
 - **The notes** answer "what do we know and why did we decide so".
 - **`HANDOFF.md`** answers "what is the very next step", and is thrown away when it is done.
 
+## Agents
+
+One lead, helpers on demand. The Claude you talk to does the work itself, with the right skill open. It creates an agent when one of these is true, writes its task for this one job, and the agent is gone when it has answered.
+
+| When | Example |
+|---|---|
+| the parts really are independent | `security-audit` gives each part of a repository to its own agent, several at a time |
+| several versions are built to be compared | three drafts of one screen, none has seen the others |
+| there is a lot to read and only the answer matters | a search through hundreds of files |
+| the check must not come from the maker | `verify-deep` and `intent` give a fresh agent the files, not the story |
+
+An agent starts empty and returns only a summary, so what it was not told it does not know. That is why every task names the goal, the paths, the limits, what was already tried and how the result will be checked, and no two agents own the same thing. One agent is kept as a file, `database-architect`; everybody else is made for the job.
+
+Where a swarm pays we have measured it: the audit in parts found 49 confirmed faults where one pass found 5 to 7. For ordinary work we have no such measurement, only our practice: a crowd of agents mostly costs tokens and loses details on the way back.
+
 ## Advisors
 
 <picture>
@@ -253,13 +268,17 @@ Beside them: [whom of the other models to ask and how](rules/advisors.md), [how 
 
 These are our own small tests, not a benchmark.
 
+## Since version 1
+
+- **56 skills became 17.** We merged the doubles: six ways to ask or attack with another model are now `advisors` and `dispute`, the texts about safe commands and secrets are now guards that really stop them. We dropped general texts on frontend, backend, Python, Docker and the like: Claude knows this without us.
+- **Agents stayed dynamic, with less ceremony.** Version 1 built them from three to five skills like bricks and asked for message envelopes, activity logs and a separate copy of the project for each. Those were instructions, no program behind them. Now the task is written for the job, and doing the work without an agent is the normal case.
+- **New:** notes and handoff between sessions, DeepSeek and Grok as advisors, a dispute led by a program, an installer that can take everything out again.
+
 ## Questions
 
 **Do I need GPT, Gemini, DeepSeek or Grok?** Only for second opinions and the dispute. Everything else works with Claude Code alone.
 
 **Do I have to be a programmer?** No. You need Python installed and four lines in a terminal. The skills ask in plain words and explain what they found.
-
-**Why 17 skills and not 56, as in version 1?** Two skills with the same purpose make Claude pick by luck, and a text it would have written anyway is dead weight. We merged the doubles and removed what changed nothing.
 
 **Does anything leave my computer?** The rules, skills, notes and guards are files on your disk; nothing is collected about you. A dispute or a second opinion sends the question and its material to the company of that model, and Claude is told to choose on purpose what goes there: no keys, no personal data. The scan of packages sends their names and versions to osv.dev. What is written on your own disk stands in [SECURITY.md](SECURITY.md).
 
