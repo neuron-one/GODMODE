@@ -54,6 +54,16 @@ w, t, a, r, e = go("clean"); c = {x["id"]: x for x in r["claims"]}
 assert not e and w == "CLEAN" and "CLEAN" in a, t
 assert c["C1"]["after"] == {"claude": 90, "gpt": 85, "gemini": 50} and len(r["moved_without_fact"]) == 5 and c["C1"]["p"] == 75 and c["C2"]["p"] == 80
 assert sorted(b["verdict"] for b in r["blows"]) == ["REJECTED"] * 2 + ["UPHELD"] * 2 and r["chosen"] == "S2" and len(r["facts_thrown_out"]) == 1 and "75%" in a
+# half a ballot and a signature that says neither yes nor no are asked for again, never counted as zero or as consent
+def once(v, word, spoil):
+    seen = []
+    def f(p):
+        r = json.loads(OK[v](p))
+        if word in p and not seen: seen.append(1); spoil(r)
+        return J(r)
+    return f
+w, t, a, r, e = go("ballot", gpt=once("gpt", "ROLE: VOTER", lambda r: r["scores"].pop())); assert not e and r["ballot"]["S2"] == [6, 6, 6] and "exactly one score" in t, (r.get("ballot"), t)
+w, t, a, r, e = go("unsure", gemini=once("gemini", "SIGNS THE DECISION", lambda r: r.update(details="UNSURE"))); assert not e and r["details"] == "FULL" and "AGREE or OBJECT" in t, t
 # a detail does not break the way; a refusal leaves the signed text as it was
 for MEND, DONE, rounds, det in ((3, "CHANGED", 3, "FULL"), (9, "CHANGED", 3, "NONE"), (9, "REFUSED", 2, "NONE")):
     w, t, a, r, e = go(f"sign{MEND}{DONE}"); assert (r["consensus"], r["details"], len(r["objections"])) == ("FULL", det, rounds) and "The way: signed by all three" in a and ("gpt (on the details)" in a) == (det == "NONE") and "REFUSED" not in a, (r["consensus"], r["details"], len(r["objections"]))

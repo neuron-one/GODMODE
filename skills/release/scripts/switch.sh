@@ -50,10 +50,13 @@ prove() { # two good answers in a row, or the time is up
 log "start $ID (now ${OLD:-nothing})"
 dc "$ID" config -q
 if [ "$BACK" = 0 ]; then
-  before=$(docker images --format '{{.Repository}}:{{.Tag}}')
+  before=$(docker images --no-trunc --format '{{.Repository}}:{{.Tag}} {{.ID}}')
   dc "$ID" build "$@"                                                     # the old release keeps working meanwhile
   # written down: what this script made itself. Nothing else is ever deleted
-  dc "$ID" config --images | grep -- ":$ID\$" | sort -u | while read -r image; do grep -qxF -- "$image" <<<"$before" || echo "$image" >> "$ROOT/images.log"; done || true
+  dc "$ID" config --images | grep -- ":$ID\$" | sort -u | while read -r image; do
+    made=$(docker images --no-trunc --format '{{.Repository}}:{{.Tag}} {{.ID}}' "$image" | head -n 1)
+    [ -z "$made" ] || grep -qxF -- "$made" <<<"$before" || echo "$made" >> "$ROOT/images.log"
+  done || true
 fi
 if [ -n "${BEFORE:-}" ] && [ "$BACK" = 0 ]; then RELEASE=$ID bash -Eeuo pipefail -c 'cd "$1" && eval "$2"' _ "$ROOT/releases/$ID" "$BEFORE" || { log "stopped $ID: BEFORE failed, nothing was switched"; exit 1; }; fi
 
@@ -63,9 +66,12 @@ if dc "$ID" up -d --no-build "$@" && prove "$ID"; then
   # Only now, and only images this script made (images.log) for releases older than the last KEEP live ones.
   keep=$(awk '$2 == "live" { print $3 }' "$ROOT/releases.log" | tac | awk '!s[$0]++' | head -n "$KEEP")
   if [ -f "$ROOT/images.log" ]; then
-    sort -u "$ROOT/images.log" | while read -r image; do
-      grep -qxF -- "${image##*:}" <<<"$keep" || docker rmi "$image" >/dev/null 2>&1 || true
-    done
+    sort -u "$ROOT/images.log" | while read -r image made; do
+      if grep -qxF -- "${image##*:}" <<<"$keep"; then echo "$image $made"; continue; fi
+      now=$(docker images --no-trunc --format '{{.ID}}' "$image" | head -n 1)
+      [ "$now" != "$made" ] || docker rmi "$image" >/dev/null 2>&1 || echo "$image $made"      # another image under the same name stays
+    done > "$ROOT/images.new"
+    mv "$ROOT/images.new" "$ROOT/images.log"
   fi
   exit 0
 fi

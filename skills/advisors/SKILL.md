@@ -27,12 +27,12 @@ They advise, you do the work, the owner decides. Nobody is required: each one is
    python scripts/ask.py gemini "<task>" --file docs/plan.md
    python scripts/ask.py grok "<question>" --search --since 2026-01-01
    ```
-   `--dir` lets GPT, DeepSeek and Grok look through the project themselves; Gemini gets the files you name. `--skill` gives them one of our procedures to follow; DeepSeek and Grok can open the others on their own.
+   `--dir` lets GPT, DeepSeek and Grok look through the project themselves (a git repository); Gemini gets the files you name. `--skill` gives them a procedure to follow. DeepSeek and Grok can also open the skills of GODMODE on their own; other skills of the owner only by name in `~/.config/godmode/skills.txt`.
 4. **Check every finding** in the code or at the source before you repeat it. Tell the owner what holds, what does not and why, in your own words.
 
 ## What is closed
 
-DeepSeek and Grok have three tools: list, read, search. They cannot write or run anything, and they do not see files that git ignores, `.env`, key files or anything outside the project and the skills. Keys and passwords inside a file are cut out by pattern: that catches the usual forms, not every one. GPT runs in the read-only sandbox of Codex: it changes nothing, but it can read what your user can read.
+DeepSeek and Grok can list, read and search the project and open skills. They cannot write or run anything, and they do not see files that git ignores, `.env`, key files or anything outside the project and the skills. Keys and passwords inside a file are cut out by pattern: that catches the usual forms, not every one. GPT runs in the read-only sandbox of Codex: it changes nothing, but it can read what your user can read. A folder that holds a closed one is refused for it.
 
 ## Gotchas
 

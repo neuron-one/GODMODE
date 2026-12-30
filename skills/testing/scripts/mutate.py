@@ -151,7 +151,8 @@ try:
     with ThreadPoolExecutor(a.parallel) as ex:
         done = list(ex.map(attempt, picked))
     alive = sorted((f for f, c in done if c == 0), key=lambda f: f[:2])
-    print(f"\nnoticed {len(done) - len(alive)} of {len(done)}. Not noticed:")
+    late = sorted((f for f, c in done if c == 124), key=lambda f: f[:2])
+    print(f"\nnoticed {len(done) - len(alive) - len(late)} of {len(done) - len(late)}." + (f" {len(late)} more ran out of time ({limit} s) and are not counted: {', '.join(f'{f[0]}:{f[1]}' for f in late[:10])}" if late else "") + " Not noticed:")
     for f in alive:
         print(f"  {f[0]}:{f[1]}\n      {f[2][:150]}\n   -> {f[3][:150]}")
 finally:

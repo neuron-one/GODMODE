@@ -47,7 +47,7 @@ def faults(d):
     if "3claims-claude" in S:
         used = {x for c in S["3claims-claude"]["claims"] for x in c.get("from", [])}; lost = [f"{v}{i}" for v in K for i in range(len(S.get(f"3alone-{v}", {}).get("claims", []))) if f"{v}{i}" not in used]
         if lost: warn.append(f"claims lost in the merge: {', '.join(lost)}")
-    ids = {f["id"] for f in json.loads((d / "facts.json").read_text(encoding="utf-8"))} if (d / "facts.json").exists() else set()
+    ids = {f["id"] for f in json.loads((d / "judged-facts.json").read_text(encoding="utf-8"))} if (d / "judged-facts.json").exists() else set()
     ans = (d / "answer.md").read_text(encoding="utf-8") if (d / "answer.md").exists() else ""; body = ans.split("## Strongest view not taken")[0]
     if not body.strip(): bad.append("the answer is empty")
     x = sorted(set(re.findall(r"\bF\d+", body)) - ids)

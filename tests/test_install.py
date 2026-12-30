@@ -29,7 +29,7 @@ with tempfile.TemporaryDirectory() as d:
     out = run(h); assert "you already have skills/motion" in out and (h / "skills/motion/SKILL.md").read_text() == "mine" and not (h / "skills/motion/references").exists()
     s = json.loads((h / "settings.json").read_text(encoding="utf-8")); assert s["model"] == "opus" and s["hooks"]["Stop"] == mine["hooks"]["Stop"] and s["hooks"]["PreToolUse"][0] == mine["hooks"]["PreToolUse"][0]
     run(h, "--replace"); assert (h / "skills/motion/SKILL.md").read_text(encoding="utf-8") != "mine" and any(p.read_text(encoding="utf-8") == "mine" for p in (h / "godmode/backup").rglob("motion/SKILL.md")); run(h, "--replace")
-    (h / "skills/testing/SKILL.md").write_text("changed by me"); out = run(h, "--uninstall"); after = tree(h)
+    (h / "skills/motion/SKILL.md").write_text("in between"); run(h, "--replace"); (h / "skills/testing/SKILL.md").write_text("changed by me"); out = run(h, "--uninstall"); after = tree(h)
     assert after["CLAUDE.md"].rstrip() == before["CLAUDE.md"] and json.loads(after["settings.json"]) == mine and after["skills/testing/SKILL.md"] == b"changed by me" and "you changed it" in out and after["skills/motion/SKILL.md"] == b"mine"
     # only a skill: its uninstall leaves a line and hooks of the user alone
     h = d / "part"; h.mkdir(); (h / "CLAUDE.md").write_text("@godmode/GODMODE.md\n"); (h / "settings.json").write_text(json.dumps(mine), encoding="utf-8"); before = tree(h)
@@ -42,6 +42,12 @@ with tempfile.TemporaryDirectory() as d:
     for t in ("../precious.txt", str(d / "precious.txt"), "skills/../../precious.txt"):
         rec.write_text(json.dumps({**r, "files": {t: f}})); assert "cannot be trusted" in run(h, "--uninstall", ok=False)
     rec.write_text("{half"); assert "cannot be trusted" in run(h, ok=False) and (d / "precious.txt").exists()
+    # the copy of the user's file is gone: ours is not deleted, and it is said
+    h = d / "nocopy"; (h / "skills/motion").mkdir(parents=True); (h / "skills/motion/SKILL.md").write_text("mine"); run(h, "--replace", "--skills", "motion"); next((h / "godmode/backup").rglob("motion/SKILL.md")).unlink()
+    assert "the copy of yours is gone" in run(h, "--uninstall", ok=False) and (h / "skills/motion/SKILL.md").exists() and list(json.loads((h / "godmode/installed.json").read_text())["files"]) == ["skills/motion/SKILL.md"]
+    # guards taken out of settings.json are noticed; a backup folder that is a link is refused
+    h = d / "gone"; run(h); (h / "settings.json").unlink(); assert "NO   the guards are switched on" in run(h, "--check", ok=False)
+    h = d / "far"; (h / "godmode").mkdir(parents=True); (d / "away").mkdir(); join(h / "godmode/backup", d / "away"); assert "is a link" in run(h, ok=False) and not tree(d / "away"); os.rmdir(h / "godmode/backup") if os.name == "nt" else (h / "godmode/backup").unlink()
     # a skill folder that is a link is not written through, even with --replace
     h = d / "linked"; (h / "skills").mkdir(parents=True); (d / "elsewhere").mkdir(); (d / "elsewhere/SKILL.md").write_text("far"); join(h / "skills/motion", d / "elsewhere")
     assert "through a link" in run(h, "--replace") and tree(d / "elsewhere") == {"SKILL.md": b"far"}; run(h, "--uninstall"); assert tree(d / "elsewhere") == {"SKILL.md": b"far"}

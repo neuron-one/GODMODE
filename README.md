@@ -39,7 +39,7 @@ python install.py
 python install.py --check       # what works here and what can still be connected
 ```
 
-Made for Windows, macOS and Linux, used every day on Windows. The installer needs Python 3.10 or newer and nothing else. `python install.py --uninstall` takes out what it put in and puts back what it replaced.
+Used every day on Windows, tested on Linux; macOS should work the same way and has not been tried yet. The installer needs Python 3.10 or newer and nothing else. On macOS and Linux write `python3`. `python install.py --uninstall` takes out what it put in and puts back what it replaced.
 
 Rules, skills, notes and guards work at once with Claude Code alone. The rest is connected by you, when you want it:
 
@@ -158,7 +158,7 @@ One family of models has its own blind spots, and it does not see them. So befor
 
 A key goes into the environment or into `~/.config/godmode/keys.env`, one `NAME=value` in a line. Never into the chat. Then `python ~/.claude/skills/advisors/scripts/ask.py check` asks each of them for one word and says who answers.
 
-DeepSeek and Grok get three tools: list, read, search. They do not see what git ignores, `.env`, key files or anything outside the project; keys inside a file are cut out by their usual forms. A folder that must never leave your computer goes into `~/.config/godmode/closed.txt`, for all of them or for one.
+DeepSeek and Grok can list, read and search your project, which has to be a git repository, and open the skills of GODMODE. They do not see what git ignores, `.env`, key files or anything outside the project; keys inside a file are cut out by their usual forms. A folder that must never leave your computer goes into `~/.config/godmode/closed.txt`, for all of them or for one.
 
 ## The dispute
 

@@ -19,6 +19,7 @@ BASE = HOME / "godmode"
 RECORD, STAMP = BASE / "installed.json", time.strftime("%Y-%m-%d_%H%M%S")
 BACKUP = next(p for n in range(1000) if not (p := BASE / "backup" / (STAMP + (f"_{n}" if n else ""))).exists())
 LINE = "@godmode/GODMODE.md"
+NOTICE = "godmode/THIRD_PARTY_NOTICES.md"
 PARTS = {"rules": ("rules", "godmode"), "templates": ("templates", "godmode/templates"), "agents": ("agents", "agents"), "guards": ("hooks", "godmode/hooks"), "skills": ("skills", "skills")}
 GUARDS = [("PreToolUse", "Bash|PowerShell", "block_dangerous.py"), ("UserPromptSubmit", None, "secret_prompt_guard.py"), ("PreSkillShellCommand", "Bash|PowerShell", "skill-shell-guard.py")]
 sha = lambda p: hashlib.sha256(p.read_bytes()).hexdigest()
@@ -49,6 +50,7 @@ def save(p):
 
 def files(parts, only):
     """(source, target relative to the Claude folder)"""
+    yield HERE / "THIRD_PARTY_NOTICES.md", NOTICE      # the licences of others go with their files
     for part, (folder, to) in PARTS.items():
         if part in parts:
             for f in sorted((HERE / folder).rglob("*")):
@@ -58,6 +60,8 @@ def files(parts, only):
 
 def read_record():
     """what we installed: files, hook commands, the line. Checked as a whole before anything is touched"""
+    for p in (BASE, BASE / "backup", BASE / "hooks", RECORD):
+        if link(p): sys.exit(f"{p} is a link to {link(p)}. The copies of your files must not land elsewhere: nothing was changed")
     if not RECORD.exists(): return {"files": {}, "hooks": [], "line": False}
     try:
         r = json.loads(RECORD.read_text(encoding="utf-8"))
@@ -135,7 +139,8 @@ def install(a):
             continue
         done += 1
         if a.dry_run: print(f"  {'instead of yours' if t in yours else 'new version' if p.exists() else 'new'}: {t}"); continue
-        was = save(p) if t in yours else old.get(t, {}).get("was", "")
+        first = old.get(t, {}).get("was", ""); was = (save(p) or first) if t in yours and not first else first      # the first one is what comes back
+        if t in yours and first: save(p)
         if t in yours: print(f"  yours went to the backup: {t}")
         old[t] = {"sha": sha(s), "was": was}; keep(); write(p, s.read_bytes())      # the record first: a stopped run knows what it may have written
     print(f"  files: {done} of {len(F)} {'would be ' if a.dry_run else ''}written")
@@ -152,7 +157,7 @@ def install(a):
 
 
 def uninstall(a):
-    rec = read_record(); gone = back = 0
+    rec = read_record(); gone = back = 0; left = {}
     if not RECORD.exists(): sys.exit(f"nothing installed in {HOME}")
     text, _ = settings(False, rec["hooks"]) if rec["hooks"] else (None, []); md = claude_md(False) if rec["line"] else None
     if text is not None: change("settings.json", text.encode("utf-8"), "guards removed", a.dry_run)
@@ -161,7 +166,8 @@ def uninstall(a):
         p = HOME / t; b = BASE / f["was"] if f["was"] else None
         if link(p): print(f"  stays, it leads through a link: {t}"); continue
         if p.exists() and (not p.is_file() or sha(p) != f["sha"]): print(f"  stays, you changed it: {t}" + (f" (your earlier one: {b})" if b else "")); continue
-        if b and b.is_file():
+        if b and not b.is_file(): print(f"  ! stays, the copy of yours is gone, ours was not deleted: {t} ({b})"); left[t] = f; continue
+        if b:
             back += 1; print(f"  yours is back: {t}")
             if not a.dry_run: write(p, b.read_bytes())
             continue
@@ -171,20 +177,25 @@ def uninstall(a):
         p.unlink(); d = p.parent
         while HOME in d.parents and d not in (BASE, HOME / "skills", HOME / "agents") and not any(d.iterdir()): d.rmdir(); d = d.parent
     if not a.dry_run:
-        (BASE / "hooks" / "secret_prompt_guard.log").unlink(missing_ok=True); RECORD.unlink()
+        (BASE / "hooks" / "secret_prompt_guard.log").unlink(missing_ok=True); write(RECORD, json.dumps({"files": left, "hooks": [], "line": False}, indent=1).encode("utf-8")) if left else RECORD.unlink()
         for d in (BASE / "hooks", BASE):
             if d.is_dir() and not any(d.iterdir()): d.rmdir()
     print(f"  files: {gone} {'would be ' if a.dry_run else ''}removed, {back} of yours put back" + (f"\nthe backup stays: {BASE / 'backup'}" if (BASE / "backup").exists() else ""))
+    if left: sys.exit(1)
 
 
 def check():
     """what works here. No network, no question to any model, no value of a key"""
-    rec = read_record(); F = rec["files"]; bad = 0; hold = {c for G in (json.loads((HOME / "settings.json").read_text(encoding="utf-8-sig")).get("hooks", {}) if rec["hooks"] else {}).values() for g in G for h in g.get("hooks", []) for c in [h.get("command")]}
+    rec = read_record(); F = rec["files"]; bad = 0; hold = False
+    try:
+        H = json.loads((HOME / "settings.json").read_text(encoding="utf-8-sig"))["hooks"]      # the right program at the right event, and its Python is still there
+        hold = len(rec["hooks"]) == 3 and all(any(g.get("matcher") == m and h.get("command") in rec["hooks"] and h["command"].endswith(f'/{n}"') and pathlib.Path(h["command"].split('"')[1]).is_file() for g in H.get(e, []) for h in g.get("hooks", [])) for e, m, n in GUARDS)
+    except (OSError, ValueError, KeyError, TypeError, AttributeError): pass
     def row(ok, name, note="", must=False): nonlocal bad; bad += must and not ok; print(f"  {'yes' if ok else 'NO ' if must else 'no '}  {name}" + (f": {note}" if note else ""))
     print("Installed"); lost = [t for t in F if not (HOME / t).is_file()]
     row(bool(F) and not lost, "files", f"{len(F) - len(lost)} of {len(F)}" if F else "nothing installed yet", True)
     row(rec["line"] and claude_md(True) is None, "the rules are read at the start of a session", "" if rec["line"] else "the line is not in CLAUDE.md (left out or already yours)")
-    row(len(rec["hooks"]) == 3 and set(rec["hooks"]) <= hold, "the guards are switched on", "" if rec["hooks"] else "left out", bool(rec["hooks"]))
+    row(hold, "the guards are switched on", "" if hold else "their entries in settings.json are gone or changed, or Python has moved: install again" if rec["hooks"] else "left out", bool(rec["hooks"]))
     for g in ("block_dangerous.py", "secret_prompt_guard.py") if rec["hooks"] else (): row(subprocess.run([sys.executable, "-B", str(BASE / "hooks" / g), "--selftest"], capture_output=True).returncode == 0, f"{g} passes its own test", "", True)
     row(bool(shutil.which("claude")), "Claude Code", "" if shutil.which("claude") else "the program claude is not on the PATH")
     print("Advisors. Each is connected by you, none is required")

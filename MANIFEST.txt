@@ -54,7 +54,7 @@ skills/dispute/scripts/facts.py | ours | MIT
 skills/dispute/scripts/protocol.py | ours | MIT
 skills/dispute/scripts/test_dispute.py | ours | MIT
 skills/dispute/scripts/voices.py | ours | MIT
-skills/intent/SKILL.md | ours | MIT
+skills/intent/SKILL.md | ours, interview rules after obra/superpowers | MIT
 skills/intent/references/builder-check.md | adapted from obra/superpowers | MIT
 skills/intent/scripts/plan_drift.py | ours | MIT
 skills/intent/scripts/proof_verdict.py | ours | MIT

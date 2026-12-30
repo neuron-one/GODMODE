@@ -38,16 +38,16 @@ def copy_target():
     state = hashlib.sha256((str(a.repo.resolve()) + git("rev-parse", "HEAD", cwd=a.repo) + git("diff", "HEAD", cwd=a.repo)).encode()).hexdigest(); mark = out / "source.txt"
     if target.exists():
         if not mark.exists() or mark.read_text() != state:
-            sys.exit(f"{out} belongs to another repository or to an earlier state of the code. Take a new --out folder")
+            sys.exit(f"{out} belongs to another repository or an earlier state of the code, or its copy was not finished. Take a new --out folder")
         return
-    mark.write_text(state); names = [n for n in git("ls-files", "-z", cwd=a.repo).split("\0") if n and not SECRET.search(n)]
+    names = [n for n in git("ls-files", "-z", cwd=a.repo).split("\0") if n and not SECRET.search(n)]
     for n in names:
         src = a.repo / n
         if src.is_file() and not src.is_symlink():
             (target / n).parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(src, target / n)
     git("init", "-q"); git("add", "-A", "-f")
-    git("-c", "user.name=audit", "-c", "user.email=audit@localhost", "commit", "-qm", "copy for the audit")
+    git("-c", "user.name=audit", "-c", "user.email=audit@localhost", "commit", "-qm", "copy for the audit"); mark.write_text(state)      # only a finished copy counts
     left = [n for n in git("ls-files", "-z", cwd=a.repo).split("\0") if n and SECRET.search(n)]
     print(f"copied {len(names)} tracked files" + (f"; left out, they may hold keys: {', '.join(left[:20])}" if left else ""), flush=True)
 

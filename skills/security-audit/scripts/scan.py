@@ -100,7 +100,7 @@ def workflows():
             out.append(f"! zizmor output not read: {e!r} {r.stderr[-200:]}")
         # Unpinned official actions and kept checkout credentials are habits, not holes: shown, not raised.
         out += [f"{'! ' if sev == 'High' and i not in ('unpinned-uses',) else '  '}{i} ({sev}, {len(w)}): {desc}  {', '.join(w[:4])}" for (i, sev, desc), w in group.items()]
-        out += ["! " + l for l in sh(tool("actionlint"), "-oneline", "-shellcheck=", "-pyflakes=").stdout.splitlines()]
+        r = sh(tool("actionlint"), "-oneline", "-shellcheck=", "-pyflakes="); out += ["! " + l for l in r.stdout.splitlines()] + ([f"! NOT CHECKED: actionlint failed: {r.stderr[-200:]}"] if r.returncode not in (0, 1) else [])
     return sorted(set(out))
 
 
@@ -109,6 +109,7 @@ def shells():
     if not files:
         return []
     r = sh(tool("shellcheck"), "-f", "gcc", "-S", "warning", "-e", "SC1017", *files)
+    if r.returncode not in (0, 1): return [f"! NOT CHECKED: shellcheck failed: {r.stderr[-200:]}"]
     return [("! " if ": error:" in l else "  ") + l.replace(str(repo), "").lstrip("\\/") for l in r.stdout.splitlines()]
 
 
