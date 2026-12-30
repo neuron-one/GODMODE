@@ -65,6 +65,7 @@ def once(v, word, spoil):
 w, t, a, r, e = go("ballot", gpt=once("gpt", "ROLE: VOTER", lambda r: r["scores"].pop())); assert not e and r["ballot"]["S2"] == [6, 6, 6] and "exactly one score" in t, (r.get("ballot"), t)
 w, t, a, r, e = go("unsure", gemini=once("gemini", "SIGNS THE DECISION", lambda r: r.update(details="UNSURE", stand=None))); assert not e and r["details"] == "FULL" and "AGREE or OBJECT" in t, t
 w, t, a, r, e = go("nothing", gpt=once("gpt", "ROLE: VOTER", lambda r: r.update(scores=None))); assert not e and r["ballot"]["S2"] == [6, 6, 6], t
+w, t, a, r, e = go("twice", gpt=once("gpt", "ROLE: VOTER", lambda r: r["scores"].append(dict(id="S1", score=99, take=["x"])))); assert not e and "exactly one score" in t, t
 # a detail does not break the way; a refusal leaves the signed text as it was
 for MEND, DONE, rounds, det in ((3, "CHANGED", 3, "FULL"), (9, "CHANGED", 3, "NONE"), (9, "REFUSED", 2, "NONE")):
     w, t, a, r, e = go(f"sign{MEND}{DONE}"); assert (r["consensus"], r["details"], len(r["objections"])) == ("FULL", det, rounds) and "The way: signed by all three" in a and ("gpt (on the details)" in a) == (det == "NONE") and "REFUSED" not in a, (r["consensus"], r["details"], len(r["objections"]))

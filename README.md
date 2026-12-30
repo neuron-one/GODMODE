@@ -140,7 +140,7 @@ Three files carry a project over any break:
 
 ## Agents
 
-**One orchestrator, dynamic subagents.** The main work is done by one orchestrator, the Claude you talk to. It knows the whole context, so no detail is lost on the way to a helper and back.
+**One orchestrator, dynamic subagents.** The main work is done by one orchestrator, the Claude you talk to. It holds the whole context, so the details do not have to survive the way to a helper and back.
 
 Subagents are created only for certain kinds of tasks, as many as the task needs. Each gets a task written for this one job, with a skill if it needs one, and is gone when it has answered.
 
@@ -151,9 +151,9 @@ Subagents are created only for certain kinds of tasks, as many as the task needs
 | there is a lot to read and only the answer matters | a search through hundreds of files |
 | the check must not come from the maker | `verify-deep` and `intent` give a fresh agent the files, not the story |
 
-A subagent starts empty and returns only a summary, so what it was not told it does not know. That is why every task names the goal, the paths, the limits, what was already tried and how the result will be checked, and no two agents own the same thing. One agent is kept as a file, `database-architect`; everybody else is made for the job.
+A subagent starts empty and returns only a summary, so what it was not told it does not know. That is why the rules ask every task to name the goal, the paths, the limits, what was already tried and how the result will be checked, and no two agents own the same thing. One agent is installed as a file, `database-architect`; the others are made for the job.
 
-Where a swarm pays we have measured it: the audit in parts found 49 confirmed faults where one pass found 5 to 7. For ordinary work we have no such measurement, only our practice: a crowd of agents mostly costs tokens and loses details on the way back.
+Where a swarm pays we have one measurement of our own, on one product: the audit in parts found 49 confirmed faults where one pass found 5 to 7. For ordinary work we have no such measurement, only our practice: a crowd of agents mostly costs tokens and loses details on the way back.
 
 ## Advisors
 
@@ -273,8 +273,8 @@ These are our own small tests, not a benchmark.
 ## Since version 1
 
 - **56 skills became 17.** We merged the doubles: six ways to ask or attack with another model are now `advisors` and `dispute`, the texts about safe commands and secrets are now guards that really stop them. We dropped general texts on frontend, backend, Python, Docker and the like: Claude knows this without us.
-- **Subagents stayed dynamic, but became the exception.** Version 1 built them from three to five skills like bricks and asked for message envelopes, activity logs and a separate copy of the project for each. Those were instructions, no program behind them. Now the task is written for the job, and doing the work without an agent is the normal case.
-- **New:** notes and handoff between sessions, DeepSeek and Grok as advisors, a dispute led by a program, an installer that can take everything out again.
+- **Subagents stayed dynamic, but became the exception.** Version 1 built them from three to five skills like bricks and asked for message envelopes, activity logs and a separate copy of the project for each parallel agent. Those were instructions, no program behind them. Now the task is written for the job, and doing the work without an agent is the normal case.
+- **New:** memory as plain notes with a handoff between sessions, DeepSeek and Grok as advisors, a dispute led by a program, an installer that can take itself out again and leaves your changes and the backup.
 
 ## Questions
 
