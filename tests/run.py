@@ -2,7 +2,7 @@
 import pathlib, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
 R = pathlib.Path(__file__).resolve().parent.parent
-JOBS = {"installer": ["tests/test_install.py"], "dispute": ["skills/dispute/scripts/test_dispute.py"], "guard: commands": ["hooks/block_dangerous.py", "--selftest"], "guard: secrets": ["hooks/secret_prompt_guard.py", "--selftest"], "skills": ["skills/skill-check/scripts/skill_lint.py", "skills"]}
+JOBS = {"installer": ["tests/test_install.py"], "dispute": ["skills/dispute/scripts/test_dispute.py"], "guard: commands": ["hooks/block_dangerous.py", "--selftest"], "guard: secrets": ["hooks/secret_prompt_guard.py", "--selftest"], "notes": ["skills/notes/scripts/notes.py", "selftest"], "skills": ["skills/skill-check/scripts/skill_lint.py", "skills"]}
 def go(a):
     r = subprocess.run([sys.executable, "-B", "-X", "utf8", *a], cwd=R, capture_output=True, text=True, encoding="utf-8", timeout=300)
     if "skill_lint.py" in a[0]:      # long texts of the security engine are not ours to rearrange

@@ -48,8 +48,8 @@ The skills and texts named here are installed next to this file. Details are rea
 ## 6. Memory
 
 27. **STATUS.md in every project**: phase, focus, blockers, decisions with dates. Read it first, change it when one of these changes. Format in `status-file.md`.
-28. **A correction by the owner becomes a rule**, written where it will be read next time: this project or all projects. One line, with the reason.
-29. **Write down why.** The code shows what was built; a decision, what was rejected and what surprised us are lost with the chat. `templates/IMPLEMENTATION_NOTES.md`.
+28. **A correction by the owner becomes a rule**, written in the same minute where it will be read next time: this project or all projects. One line, with the reason.
+29. **Write down why, and look before you decide.** The code shows what was built; a decision, what was rejected and what surprised us are lost with the chat. Skill `notes`: one matter in one file, and before a decision a look at what was decided and learned already. At the end of a session: skill `handoff`.
 30. **Keep this file short.** Each line is read in every session. A rule nobody broke in three months goes out.
 
 ## 7. Interfaces
